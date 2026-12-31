@@ -12,9 +12,12 @@ def combos(deg, lv, zero, spin):
     return [{'a':0,'p':0.0,'s':s} if p==0.0 else {'a':a,'p':p,'s':s} for s in spins for p in pows for a in ([0] if p==0.0 else angs)]
 
 async def main():
-    my_c, my_f, opp_c, opp_f, deg, lv = sys.argv[1][0], sys.argv[2], sys.argv[3][0], sys.argv[4], int(sys.argv[5]), int(sys.argv[6])
+    cfg = json.loads(sys.argv[1])
+    my_c, my_f = cfg['my_c'][0], cfg['my_f']
+    opp_c, opp_f = cfg['opp_c'][0], cfg['opp_f']
     my_lbl, opp_lbl = F_MAP.get(my_f, my_f), F_MAP.get(opp_f, opp_f)
-    p1_c, p2_c = combos(deg, lv, False, 'both'), combos(deg, lv, False, 'both')
+    p1_c = combos(int(cfg['my_deg']), int(cfg['my_lv']), bool(cfg['my_zero']), cfg['my_spin'])
+    p2_c = combos(int(cfg['opp_deg']), int(cfg['opp_lv']), bool(cfg['opp_zero']), cfg['opp_spin'])
     tasks = [(a, b) for a in p1_c for b in p2_c]
     logs = []
     async with async_playwright() as p:
