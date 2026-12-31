@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>文字ブレード 60fps攻略DB v3.5</title><style>
+<title>文字ブレード 60fps攻略DB v3.6</title><style>
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#111;color:#eee;margin:0;padding:12px}.wrap{max-width:1200px;margin:0 auto}
 .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.header h1{font-size:18px;margin:0;display:flex;align-items:center;gap:8px}
 .ver{background:#4cc9f0;color:#000;font-size:11px;padding:2px 8px;border-radius:10px;font-weight:bold}
@@ -21,7 +21,7 @@ button.primary{background:#e63946;border:none;font-weight:bold;cursor:pointer;pa
 .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:99;padding:12px;overflow-y:auto}
 .m-inner{background:#1e1e1e;max-width:480px;margin:16px auto;padding:14px;border-radius:12px;border:1px solid #444}
 @media(min-width:860px){.tabs{display:none}.grid{display:grid;grid-template-columns:1.35fr 1fr;gap:16px;align-items:start}.card{display:block!important}}
-</style></head><body><div class="wrap"><div class="header"><h1>⚔ 文字ブレード 60fps攻略DB <span class="ver">v3.5</span></h1><button style="width:auto;padding:6px 12px;background:#333;font-size:12px;border:none;border-radius:6px" onclick="loadDB()">🔄 DB再読込</button></div>
+</style></head><body><div class="wrap"><div class="header"><h1>⚔ 文字ブレード 60fps攻略DB <span class="ver">v3.6</span></h1><button style="width:auto;padding:6px 12px;background:#333;font-size:12px;border:none;border-radius:6px" onclick="loadDB()">🔄 DB再読込</button></div>
 <div class="tabs"><div class="tab active" onclick="showTab('db',this)">⚔ 攻略DB検索・AI解説</div><div class="tab" onclick="showTab('cloud',this)">☁️ 並列クラウド解析</div></div>
 <div class="grid"><div id="db" class="card"><h2>⚔ 攻略DB検索 ＆ 盤面・AI解説</h2><div id="db_stat" style="font-size:12px;color:#aaa">読み込み中...</div><div id="chips" class="chips"></div>
 <div class="row2"><div><label>🔵 自分の文字</label><input id="q_my" class="one-ch" placeholder="例: 文"></div><div><label>書体</label><select id="f_my" onchange="render()"><option value="ALL">全書体</option><option value="ゴシック">ゴシック</option><option value="明朝体">明朝体</option><option value="POP体">POP体</option><option value="行書体">行書体</option></select></div></div>
@@ -135,17 +135,14 @@ async function replaySim(){
     await initPhysics();const [m,o]=await Promise.all([GlyphLibrary.load(mf),GlyphLibrary.load(of)]);
     if(window._arenaView){try{window._arenaView.renderer?.dispose();}catch(e){}}
     const view=new ArenaView(cv);window._arenaView=view;
-    view.resize=()=>{};
-    view.renderer.setSize(340,340,false);
+    if(view.renderer){view.renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));view.renderer.setSize(320,320,false);}
     cv.style.cssText='display:block;margin:0 auto;width:100%;max-width:340px;height:auto;aspect-ratio:1/1;border-radius:12px;border:2px solid #3a86ff';
     const b=new Battle([m.get(mc,'mixed'),o.get(oc,'mixed')],undefined,{stageId:'standard',timeLimit:45,topSize:1,faceOpponent:true});
     b.faceOpponent();view.clearEffects();view.setBattle(b,0);
     b.launchPair(canonicalRankedActions([{angle:a1*Math.PI/180,power:p1,spinDirection:s1},{angle:a2*Math.PI/180,power:p2,spinDirection:s2}]));
     let st=0,afterSt=0;
     function renderTop(){
-      view.camera.fov=44;view.camera.aspect=1;view.camera.updateProjectionMatrix();
-      view.camera.position.set(0,19.5,0.6);view.camera.lookAt(0,0,0);
-      view.renderer.render(view.scene,view.camera);
+      if(view.renderer){view.renderer.setSize(320,320,false);}if(view.camera){view.camera.fov=44;view.camera.aspect=1;view.camera.updateProjectionMatrix();view.camera.position.set(0,19.5,0.6);view.camera.lookAt(0,0,0);}if(view.renderer&&view.scene&&view.camera)view.renderer.render(view.scene,view.camera);
     }
     function step(){
       if(!b.result&&st<2700){
