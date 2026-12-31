@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>文字ブレード 60fps攻略DB v2.8</title><style>
+<title>文字ブレード 60fps攻略DB v2.9</title><style>
 body{font-family:sans-serif;background:#111;color:#eee;margin:0;padding:14px}.wrap{max-width:1100px;margin:0 auto}
 .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.header h1{font-size:18px;margin:0;display:flex;align-items:center;gap:8px}
 .ver{background:#4cc9f0;color:#000;font-size:11px;padding:2px 7px;border-radius:10px;font-weight:bold}
@@ -21,12 +21,12 @@ button.turbo{background:linear-gradient(90deg,#f77f00,#e63946);border:none;font-
 .stat-box{margin-top:10px;padding:10px;border-radius:8px;background:#16212e;border:1px solid #2b4c7e;font-size:13px;display:none}
 .bar-bg{width:100%;height:8px;background:#222;border-radius:4px;overflow:hidden;margin-top:6px}.bar-fill{height:100%;background:#4cc9f0;width:0%;transition:width .5s}
 @media(min-width:768px){.tabs{display:none}.grid{display:grid;grid-template-columns:1.35fr 1fr;gap:16px;align-items:start}.card{display:block!important}}
-</style></head><body><div class="wrap"><div class="header"><h1>⚔ 文字ブレード 60fps攻略DB <span class="ver">v2.8</span></h1><button style="width:auto;padding:7px 12px;background:#333;font-size:13px;border:none;border-radius:6px" onclick="loadDB()">🔄 再読込</button></div>
+</style></head><body><div class="wrap"><div class="header"><h1>⚔ 文字ブレード 60fps攻略DB <span class="ver">v2.9</span></h1><button style="width:auto;padding:7px 12px;background:#333;font-size:13px;border:none;border-radius:6px" onclick="loadDB()">🔄 再読込</button></div>
 <div class="tabs"><div class="tab active" onclick="showTab('db',this)">⚔ 攻略DB検索</div><div class="tab" onclick="showTab('cloud',this)">☁️ クラウド解析</div></div>
 <div class="grid"><div id="db" class="card"><h2>⚔ 攻略DB検索</h2><div id="db_stat" style="font-size:12px;color:#aaa;margin-bottom:6px">読み込み中...</div><div id="chips" class="chips"></div>
 <div class="row3"><input id="q" placeholder="自分の文字" oninput="render()"><select id="my_font" onchange="render()"><option value="ALL">全書体</option><option value="ゴシック">ゴシック</option><option value="明朝体">明朝体</option><option value="POP">POP体</option><option value="行書体">行書体</option></select><select id="rot" onchange="render()"><option value="ALL">全回転</option><option value="左回転">自分: 左回転</option><option value="右回転">自分: 右回転</option></select></div>
 <div id="list" style="margin-top:10px;max-height:560px;overflow-y:auto"></div></div>
-<div id="cloud" class="card" style="display:none"><h2>☁️ 全自動クラウド60fps解析</h2>
+<div id="cloud" class="card" style="display:none"><h2>☁️ 全自動クラウド60fps解析</h2><div id="global_mon" style="background:#102538;border:1px solid #3a86ff;border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:12px;color:#90e0ef;display:flex;justify-content:space-between;align-items:center"><span id="g_stat">📡 サーバー稼働状況: 確認中...</span><button type="button" onclick="checkGlobal()" style="width:auto;padding:4px 8px;margin:0;font-size:11px;background:#264653">更新</button></div>
 <div class="presets"><button type="button" class="p-btn" onclick="pre(90,2,false)">⚡ 高速(90°/2段)</button><button type="button" class="p-btn" onclick="pre(60,3,false)">⚖️ 標準(60°/3段)</button><button type="button" class="p-btn" onclick="pre(30,4,true)">🔬 精密(30°/4段+0)</button></div>
 <div class="sub-box"><div class="sub-title">🔵 自分の設定（1P）</div><div class="row2"><div><label>文字</label><input id="my_c" value="文" oninput="calc()"></div><div><label>書体</label><select id="my_f" onchange="calc()"><option value="gothic">ゴシック</option><option value="mincho">明朝体</option><option value="pop">POP体</option><option value="gyosho">行書体</option></select></div></div>
 <div class="row3"><div><label>回転</label><select id="my_spin" onchange="calc()"><option value="both">左右両方</option><option value="left">左のみ</option><option value="right">右のみ</option></select></div><div><label>強さ</label><select id="my_lv" onchange="calc()"><option value="1">1段階</option><option value="2">2段階</option><option value="3" selected>3段階</option><option value="4">4段階</option><option value="5">5段階</option></select></div><div><label>角度</label><select id="my_deg" onchange="calc()"><option value="15">15°</option><option value="30">30°</option><option value="45">45°</option><option value="60" selected>60°</option><option value="90">90°</option></select></div></div>
@@ -103,7 +103,7 @@ async function postJob(tok,cfg){
 async function run(parallel){
   const tok=document.getElementById('c_tok').value.trim(),mc=Array.from(document.getElementById('my_c').value.trim())[0]||'',oc=Array.from(document.getElementById('opp_c').value.trim())[0]||'';
   if(!tok||!mc||!oc){alert('入力を確認してください');return;}localStorage.setItem('gh_tok',tok);
-  const preRes=await fetch('https://api.github.com/repos/harukiwakatsuki-maker/Mojiblade-db/actions/workflows/analyze.yml/runs?per_page=5&t='+Date.now(),{headers:{'Authorization':'token '+tok,'Accept':'application/vnd.github.v3+json'}});
+  const preRes=await fetch('https://api.github.com/repos/harukiwakatsuki-maker/Mojiblade-db/actions/workflows/analyze.yml/runs?per_page=30&t='+Date.now(),{headers:{'Authorization':'token '+tok,'Accept':'application/vnd.github.v3+json'}});
   const lastId=(((await preRes.json()).workflow_runs||[])[0]||{}).id||0;
   const base={my_c:mc,my_f:document.getElementById('my_f').value,my_spin:document.getElementById('my_spin').value,my_lv:+document.getElementById('my_lv').value,my_zero:document.getElementById('my_zero').checked,my_deg:+document.getElementById('my_deg').value,opp_c:oc,opp_f:document.getElementById('opp_f').value,opp_spin:document.getElementById('opp_spin').value,opp_lv:+document.getElementById('opp_lv').value,opp_zero:document.getElementById('opp_zero').checked,opp_deg:+document.getElementById('opp_deg').value,force:document.getElementById('force_run').checked};
   const use2=parallel&&(todoL>0&&todoR>0);
@@ -124,7 +124,7 @@ async function run(parallel){
   sT=Date.now();if(tId)clearInterval(tId);if(pId)clearInterval(pId);
   tId=setInterval(()=>{const s=Math.floor((Date.now()-sT)/1000);const rem=Math.max(0,estTarget-s);tmr.textContent='経過: '+fmt(s)+' ／ 目安: 約'+fmt(estTarget)+(rem>0?'（残り約'+fmt(rem)+'）':'（まもなく完了）');bar.style.width=Math.min(92,Math.round((s/Math.max(1,estTarget))*88))+'%';},1000);
   pId=setInterval(async()=>{try{
-    const pr=await fetch('https://api.github.com/repos/harukiwakatsuki-maker/Mojiblade-db/actions/workflows/analyze.yml/runs?per_page=5&t='+Date.now(),{headers:{'Authorization':'token '+tok,'Accept':'application/vnd.github.v3+json'}});
+    const pr=await fetch('https://api.github.com/repos/harukiwakatsuki-maker/Mojiblade-db/actions/workflows/analyze.yml/runs?per_page=30&t='+Date.now(),{headers:{'Authorization':'token '+tok,'Accept':'application/vnd.github.v3+json'}});
     const newRuns=((await pr.json()).workflow_runs||[]).filter(x=>x.id>lastId);
     if(!newRuns.length)return;
     const done=newRuns.filter(x=>x.status==='completed').length;
@@ -132,4 +132,17 @@ async function run(parallel){
     else{clearInterval(pId);msg.textContent='🔄 サイト反映を待機中...';bar.style.width='96%';let n=0;const sId=setInterval(async()=>{n++;await loadDB();if(n>=6){clearInterval(sId);clearInterval(tId);bar.style.width='100%';msg.textContent=use2?'🎉 2倍速並列解析＆自動合体完了！':'🎉 解析完了！';tmr.textContent='DB更新済み';document.getElementById('q').value=mc;render();}},6000);}
   }catch(e){}},7000);
 }
-loadDB();</script></body></html>
+
+async function checkGlobal(){
+  const tok=document.getElementById('c_tok').value.trim(),el=document.getElementById('g_stat');
+  if(!tok){el.textContent='📡 トークン入力で全体稼働状況を表示';return;}
+  try{
+    const r=await fetch('https://api.github.com/repos/harukiwakatsuki-maker/Mojiblade-db/actions/runs?per_page=30&t='+Date.now(),{headers:{'Authorization':'token '+tok,'Accept':'application/vnd.github.v3+json'}});
+    const runs=(await r.json()).workflow_runs||[];
+    const act=runs.filter(x=>x.status==='in_progress').length;
+    const que=runs.filter(x=>x.status==='queued').length;
+    el.innerHTML=(act+que>0)?`🔥 全体稼働中: <b>実行中 ${act}台</b> ／ 待機中 ${que}台`:'💤 現在稼働中のサーバーはありません（0台）';
+  }catch(e){el.textContent='📡 稼働状況の取得エラー';}
+}
+setInterval(checkGlobal,12000);
+loadDB();checkGlobal();</script></body></html>
