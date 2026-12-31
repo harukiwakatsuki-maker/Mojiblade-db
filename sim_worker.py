@@ -120,8 +120,8 @@ async def main():
             mg.update(nh)
             hl = sorted(mg.values(), key=lambda x:(x['w'], -x['l']), reverse=True)
             return [d for d in dbl if not (norm_my(d.get('my'))==norm_my(mk) and d.get('opp_char')==oc and d.get('opp_font')==ol)] + [{'my':mk,'opp_char':oc,'opp_font':ol,'total':sum(h['n'] for h in hl),'hands':hl}]
-        cur = merge_one(cur, fwd_nh, my_c, my_lbl, opp_c, opp_lbl)
-        if rev_nh: cur = merge_one(cur, rev_nh, opp_c, opp_lbl, my_c, my_lbl)
+        cur = merge_one(cur, fwd_nh, my_c, ml, opp_c, ol)
+        if rev_nh: cur = merge_one(cur, rev_nh, opp_c, ol, my_c, ml)
         json.dump(cur, open('db.json','w',encoding='utf-8'), ensure_ascii=False)
         subprocess.run(['git', 'add', 'db.json'], check=True)
         subprocess.run(['git', 'commit', '-m', f'Turbo Save ({len(logs)} battles, stopped={bool(stop_num)})'], check=False)
