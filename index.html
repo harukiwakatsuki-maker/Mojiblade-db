@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>文字ブレード 60fps攻略DB v3.1</title><style>
+<title>文字ブレード 60fps攻略DB v3.2</title><style>
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#111;color:#eee;margin:0;padding:12px}.wrap{max-width:1200px;margin:0 auto}
 .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.header h1{font-size:18px;margin:0;display:flex;align-items:center;gap:8px}
 .ver{background:#4cc9f0;color:#000;font-size:11px;padding:2px 8px;border-radius:10px;font-weight:bold}
@@ -21,7 +21,7 @@ button.primary{background:#e63946;border:none;font-weight:bold;cursor:pointer;pa
 .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:99;padding:12px;overflow-y:auto}
 .m-inner{background:#1e1e1e;max-width:480px;margin:16px auto;padding:14px;border-radius:12px;border:1px solid #444}
 @media(min-width:860px){.tabs{display:none}.grid{display:grid;grid-template-columns:1.35fr 1fr;gap:16px;align-items:start}.card{display:block!important}}
-</style></head><body><div class="wrap"><div class="header"><h1>⚔ 文字ブレード 60fps攻略DB <span class="ver">v3.1</span></h1><button style="width:auto;padding:6px 12px;background:#333;font-size:12px;border:none;border-radius:6px" onclick="loadDB()">🔄 DB再読込</button></div>
+</style></head><body><div class="wrap"><div class="header"><h1>⚔ 文字ブレード 60fps攻略DB <span class="ver">v3.2</span></h1><button style="width:auto;padding:6px 12px;background:#333;font-size:12px;border:none;border-radius:6px" onclick="loadDB()">🔄 DB再読込</button></div>
 <div class="tabs"><div class="tab active" onclick="showTab('db',this)">⚔ 攻略DB検索・AI解説</div><div class="tab" onclick="showTab('cloud',this)">☁️ 並列クラウド解析</div></div>
 <div class="grid"><div id="db" class="card"><h2>⚔ 攻略DB検索 ＆ 盤面・AI解説</h2><div id="db_stat" style="font-size:12px;color:#aaa">読み込み中...</div><div id="chips" class="chips"></div>
 <div class="row2"><div><label>🔵 自分の文字</label><input id="q_my" class="one-ch" placeholder="例: 文"></div><div><label>書体</label><select id="f_my" onchange="render()"><option value="ALL">全書体</option><option value="ゴシック">ゴシック</option><option value="明朝体">明朝体</option><option value="POP体">POP体</option><option value="行書体">行書体</option></select></div></div>
@@ -133,23 +133,43 @@ async function replaySim(){
     await initPhysics();const [m,o]=await Promise.all([GlyphLibrary.load(mf),GlyphLibrary.load(of)]);
     const b=new Battle([m.get(mc,'mixed'),o.get(oc,'mixed')],undefined,{stageId:'standard',timeLimit:45,topSize:1,faceOpponent:true});
     b.faceOpponent();b.launchPair(canonicalRankedActions([{angle:a1*Math.PI/180,power:p1,spinDirection:s1},{angle:a2*Math.PI/180,power:p2,spinDirection:s2}]));
-    let tr1=[],tr2=[],st=0;const R=CONFIG.arenaRadius||5;
+    let tr1=[],tr2=[],sparks=[],st=0;const R=CONFIG.arenaRadius||5;
     function step(){
       if(!b.result&&st<2700){
-        b.advance(1/60);st++;b.events.splice(0);
-        const t1=b.tops[0].body.translation(),t2=b.tops[1].body.translation();
-        const x1=160+(t1.x/R)*145,y1=160+(t1.z/R)*145,x2=160+(t2.x/R)*145,y2=160+(t2.z/R)*145;
-        tr1.push([x1,y1]);if(tr1.length>35)tr1.shift();tr2.push([x2,y2]);if(tr2.length>35)tr2.shift();
-        ctx.clearRect(0,0,320,320);
-        ctx.strokeStyle='#1e293b';ctx.beginPath();ctx.arc(160,160,145,0,Math.PI*2);ctx.stroke();
-        ctx.strokeStyle='rgba(76,201,240,0.4)';ctx.lineWidth=2;ctx.beginPath();tr1.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
-        ctx.strokeStyle='rgba(230,57,70,0.4)';ctx.beginPath();tr2.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
-        ctx.fillStyle='#3a86ff';ctx.beginPath();ctx.arc(x1,y1,14,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillText(mc,x1,y1+5);
-        ctx.fillStyle='#e63946';ctx.beginPath();ctx.arc(x2,y2,14,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(oc,x2,y2+5);
-        stEl.textContent=`⏱ ${(st/60).toFixed(1)}秒 経過`;simAnim=requestAnimationFrame(step);
+        b.advance(1/60);st++;
+        b.events.forEach(ev=>{if(ev.position){sparks.push({x:160+(ev.position.x/R)*140,y:160+(ev.position.z/R)*140,life:14});}});
+        b.events.splice(0);
+        const top1=b.tops[0],top2=b.tops[1];
+        const t1=top1.body.translation(),t2=top2.body.translation();
+        const r1=top1.body.rotation(),r2=top2.body.rotation();
+        const yaw1=Math.atan2(2*(r1.w*r1.y+r1.x*r1.z),1-2*(r1.y*r1.y+r1.z*r1.z));
+        const yaw2=Math.atan2(2*(r2.w*r2.y+r2.x*r2.z),1-2*(r2.y*r2.y+r2.z*r2.z));
+        const x1=160+(t1.x/R)*140,y1=160+(t1.z/R)*140,x2=160+(t2.x/R)*140,y2=160+(t2.z/R)*140;
+        tr1.push([x1,y1]);if(tr1.length>28)tr1.shift();tr2.push([x2,y2]);if(tr2.length>28)tr2.shift();
+        ctx.fillStyle='#080d16';ctx.fillRect(0,0,320,320);
+        ctx.strokeStyle='#3a86ff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(160,160,142,0,Math.PI*2);ctx.stroke();
+        ctx.strokeStyle='#1e293b';ctx.lineWidth=1;ctx.beginPath();ctx.arc(160,160,90,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(160,160,35,0,Math.PI*2);ctx.stroke();
+        ctx.strokeStyle='rgba(76,201,240,0.35)';ctx.lineWidth=2;ctx.beginPath();tr1.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
+        ctx.strokeStyle='rgba(230,57,70,0.35)';ctx.beginPath();tr2.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
+        function drawTop(x,y,yaw,ch,col,ringCol){
+          ctx.save();ctx.translate(x,y);ctx.rotate(-yaw);
+          ctx.fillStyle=col;ctx.beginPath();ctx.arc(0,0,22,0,Math.PI*2);ctx.fill();
+          ctx.strokeStyle=ringCol;ctx.lineWidth=2.5;ctx.stroke();
+          ctx.strokeStyle='rgba(255,255,255,0.4)';ctx.beginPath();ctx.moveTo(-22,0);ctx.lineTo(22,0);ctx.moveTo(0,-22);ctx.lineTo(0,22);ctx.stroke();
+          ctx.fillStyle='#fff';ctx.font='bold 24px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(ch,0,1);
+          ctx.restore();
+        }
+        drawTop(x1,y1,yaw1,mc,'rgba(37,99,235,0.75)','#4cc9f0');
+        drawTop(x2,y2,yaw2,oc,'rgba(220,38,38,0.75)','#ff758f');
+        sparks=sparks.filter(s=>s.life>0);
+        sparks.forEach(s=>{ctx.fillStyle=`rgba(255,214,10,${s.life/14})`;ctx.beginPath();ctx.arc(s.x,s.y,16-s.life*0.7,0,Math.PI*2);ctx.fill();s.life--;});
+        const sp1=Math.min(100,Math.round((Math.abs(top1.body.angvel().y)/45)*100));
+        const sp2=Math.min(100,Math.round((Math.abs(top2.body.angvel().y)/45)*100));
+        ctx.fillStyle='#4cc9f0';ctx.fillRect(10,8,sp1*1.2,6);ctx.fillStyle='#ff758f';ctx.fillRect(310-sp2*1.2,8,sp2*1.2,6);
+        stEl.textContent=`⏱ ${(st/60).toFixed(1)}秒 ｜ 回転力 🔵${sp1}% vs 🔴${sp2}%`;simAnim=requestAnimationFrame(step);
       }else{
-        const w=b.result?b.result.winner:null;b.dispose();
-        stEl.textContent=w===0?`🏆 自分の勝利！（${b.result.reason||'決着'}）`:(w===1?`💀 相手の勝利（${b.result.reason||'決着'}）`:'⚖️ 引き分け（時間切れ）');
+        const w=b.result?b.result.winner:null,rs=b.result?b.result.reason:'決着';b.dispose();
+        stEl.textContent=w===0?`🏆 自分の勝利！（${rs}）`:(w===1?`💀 相手の勝利（${rs}）`:'⚖️ 引き分け（時間切れ）');
       }
     }
     step();
@@ -215,7 +235,7 @@ async function launchSlot(){
     const elap=Math.floor((Date.now()-st.startAt)/1000),rem=Math.max(0,st.estSec-elap);
     const pct=Math.min(94,Math.round(elap/Math.max(1,st.estSec)*90));
     document.getElementById('bar_'+jid).style.width=pct+'%';
-    document.getElementById('txt_'+jid).innerHTML=`${st.runId?'⚙️ 60fps演算中':'⏳ 起動待機中'} ｜ 経過: <b>${fmt(elap)}</b> ／ 残り目安: <b>${rem>0?'約'+fmt(rem):'まもなく完了'}</b> (${runTot}戦)`;
+    if(!st.stopping)document.getElementById('txt_'+jid).innerHTML=`${st.runId?'⚙️ 60fps演算中':'⏳ 起動待機中'} ｜ 経過: <b>${fmt(elap)}</b> ／ 残り目安: <b>${rem>0?'約'+fmt(rem):'まもなく完了'}</b> (${runTot}戦)`;
   },1000);
   const plIv=setInterval(async()=>{
     const st=SLOTS[jid];if(!st||st.finished){clearInterval(plIv);return;}
@@ -248,8 +268,9 @@ async function launchSlot(){
 }
 function stopSlot(jid){
   const st=SLOTS[jid];if(!st)return;
+  st.stopping=true;
   document.getElementById('stp_'+jid).disabled=true;
-  document.getElementById('txt_'+jid).innerHTML='⏳ <b>途中保存して終了指令を送信中...</b>（現在の8戦バッチ完了後に保存されます）';
+  document.getElementById('txt_'+jid).innerHTML='🛑 <b>停止指令を送信しました！</b>（これまでの解析分を自動保存して終了します...）';
   if(st.runId)cancelRunApi(st.runId,st.tok,false);
 }
 (function recoverZombies(){
