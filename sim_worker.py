@@ -18,26 +18,49 @@ def check_stop_issue(jid, gh_tok):
     if not jid or not gh_tok: return None
     try:
         req = urllib.request.Request(ISSUES_API + f"?state=open&per_page=30&t={int(time.time())}", headers={'Authorization':'token '+gh_tok,'Accept':'application/vnd.github.v3+json'})
-        issues = json.loads(urllib.request.urlopen(req, timeout=5).read().decode())
-        hit = next((x for x in issues if x.get('title') == f'STOP:{jid}'), None)
+        hit = next((x for x in json.loads(urllib.request.urlopen(req, timeout=5).read().decode()) if x.get('title') == f'STOP:{jid}'), None)
         return hit['number'] if hit else None
     except Exception: return None
 
 def close_issue(num, gh_tok):
     if not num or not gh_tok: return
     try:
-        req = urllib.request.Request(ISSUES_API + f"/{num}", data=json.dumps({'state':'closed'}).encode(), headers={'Authorization':'token '+gh_tok,'Accept':'application/vnd.github.v3+json'}, method='PATCH')
-        urllib.request.urlopen(req, timeout=5)
+        urllib.request.urlopen(urllib.request.Request(ISSUES_API + f"/{num}", data=json.dumps({'state':'closed'}).encode(), headers={'Authorization':'token '+gh_tok,'Accept':'application/vnd.github.v3+json'}, method='PATCH'), timeout=5)
     except Exception: pass
 
 async def init_page(br, my_f, opp_f, my_c, opp_c):
     pg = await (await br.new_context()).new_page()
-    await pg.goto(GAME_URL, wait_until='domcontentloaded')
-    await asyncio.sleep(1.5)
+    await pg.goto(GAME_URL, wait_until='domcontentloaded'); await asyncio.sleep(1.2)
     await pg.evaluate(f"async()=>{{window.requestAnimationFrame=()=>0;const{{GlyphLibrary}}=await import('/games/moji-blade/glyph.js?v=1.1.9');const{{Battle,initPhysics,canonicalRankedActions}}=await import('/games/moji-blade/physics.js');await initPhysics();const m=await GlyphLibrary.load('{my_f}'),o=await GlyphLibrary.load('{opp_f}');window._sim={{Battle,canonicalRankedActions,p1:m.get({json.dumps(my_c)},'mixed'),p2:o.get({json.dumps(opp_c)},'mixed')}};}}")
     return pg
 
+async def worker_loop(sub_tasks, br, my_f, opp_f, my_c, opp_c, is_mirror, st_obj):
+    if not sub_tasks: return []
+    pg = await init_page(br, my_f, opp_f, my_c, opp_c)
+    local_logs = []
+    for i in range(0, len(sub_tasks), 32):
+        if st_obj['stop_num']: break
+        if i > 0 and i % 1024 == 0:
+            await pg.context.close()
+            pg = await init_page(br, my_f, opp_f, my_c, opp_c)
+        jp = json.dumps([{'a1':a['a'],'p1':a['p'],'s1':a['s'],'a2':b['a'],'p2':b['p'],'s2':b['s']} for a,b in sub_tasks[i:i+32]])
+        res = await pg.evaluate(f"()=>{{const{{Battle,canonicalRankedActions,p1,p2}}=window._sim;return {jp}.map(m=>{{const b=new Battle([p1,p2],undefined,{{stageId:'standard',timeLimit:45,topSize:1,faceOpponent:true}});b.faceOpponent();b.launchPair(canonicalRankedActions([{{angle:m.a1*Math.PI/180,power:m.p1,spinDirection:m.s1}},{{angle:m.a2*Math.PI/180,power:m.p2,spinDirection:m.s2}}]));let st=0;while(!b.result&&st<2700){{b.advance(1/60);st++;b.events.splice(0);}}const r=b.result||{{winner:null}};b.dispose();return{{s1:m.s1,p1:m.p1,a1:m.a1,s2:m.s2,p2:m.p2,a2:m.a2,w:r.winner}};}});}}")
+        for x in res:
+            local_logs.append(x)
+            if is_mirror and (x['s1'], x['p1'], x['a1']) != (x['s2'], x['p2'], x['a2']):
+                local_logs.append({'s1':x['s2'],'p1':x['p2'],'a1':x['a2'],'s2':x['s1'],'p2':x['p1'],'a2':x['a1'],'w':(1 if x['w']==0 else (0 if x['w']==1 else None))})
+    await pg.context.close()
+    return local_logs
+
+async def stop_watcher(jid, gh_tok, st_obj):
+    while not st_obj['done'] and not st_obj['stop_num']:
+        await asyncio.sleep(10.0)
+        if st_obj['done']: break
+        num = await asyncio.to_thread(check_stop_issue, jid, gh_tok)
+        if num: st_obj['stop_num'] = num; break
+
 async def main():
+    t0 = time.time()
     cfg = json.loads(sys.argv[1])
     gh_tok, jid = os.environ.get('GITHUB_TOKEN', ''), cfg.get('job_id', '')
     my_c, my_f = cfg['my_c'][0], ('brush' if cfg['my_f']=='gyosho' else cfg['my_f'])
@@ -55,30 +78,22 @@ async def main():
         if not force and done_h.get((sp1, round(float(a['p']),2), int(a['a'])), -1) >= len(p2_c): continue
         for b in p2_c:
             if is_mirror:
-                k1 = (a['s'], a['p'], a['a'], b['s'], b['p'], b['a'])
-                k2 = (b['s'], b['p'], b['a'], a['s'], a['p'], a['a'])
+                k1, k2 = (a['s'], a['p'], a['a'], b['s'], b['p'], b['a']), (b['s'], b['p'], b['a'], a['s'], a['p'], a['a'])
                 if k2 in seen_sym: continue
                 seen_sym.add(k1)
             tasks.append((a, b))
     if not tasks: return
-    logs, stop_num = [], None
+    W_CNT = 3 if len(tasks) >= 48 else (2 if len(tasks) >= 16 else 1)
+    chunks = [tasks[k::W_CNT] for k in range(W_CNT)]
+    st_obj = {'stop_num': None, 'done': False}
     async with async_playwright() as p:
-        br = await p.chromium.launch(headless=True, args=['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-webgl'])
-        pg = await init_page(br, my_f, opp_f, my_c, opp_c)
-        for i in range(0, len(tasks), 8):
-            if i > 0 and i % 512 == 0:
-                await pg.context.close()
-                pg = await init_page(br, my_f, opp_f, my_c, opp_c)
-            stop_num = check_stop_issue(jid, gh_tok)
-            if stop_num: break
-            jp = json.dumps([{'a1':a['a'],'p1':a['p'],'s1':a['s'],'a2':b['a'],'p2':b['p'],'s2':b['s']} for a,b in tasks[i:i+8]])
-            res = await pg.evaluate(f"()=>{{const{{Battle,canonicalRankedActions,p1,p2}}=window._sim;return {jp}.map(m=>{{const b=new Battle([p1,p2],undefined,{{stageId:'standard',timeLimit:45,topSize:1,faceOpponent:true}});b.faceOpponent();b.launchPair(canonicalRankedActions([{{angle:m.a1*Math.PI/180,power:m.p1,spinDirection:m.s1}},{{angle:m.a2*Math.PI/180,power:m.p2,spinDirection:m.s2}}]));let st=0;while(!b.result&&st<2700){{b.advance(1/60);st++;b.events.splice(0);}}const r=b.result||{{winner:null}};b.dispose();return{{s1:m.s1,p1:m.p1,a1:m.a1,s2:m.s2,p2:m.p2,a2:m.a2,w:r.winner}};}});}}")
-            for x in res:
-                logs.append(x)
-                if is_mirror and (x['s1'], x['p1'], x['a1']) != (x['s2'], x['p2'], x['a2']):
-                    w_flip = 1 if x['w']==0 else (0 if x['w']==1 else None)
-                    logs.append({'s1':x['s2'],'p1':x['p2'],'a1':x['a2'],'s2':x['s1'],'p2':x['p1'],'a2':x['a1'],'w':w_flip})
-        await br.close()
+        br = await p.chromium.launch(headless=True, args=['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-webgl'])
+        wt = asyncio.create_task(stop_watcher(jid, gh_tok, st_obj))
+        res_all = await asyncio.gather(*[worker_loop(chunks[w], br, my_f, opp_f, my_c, opp_c, is_mirror, st_obj) for w in range(W_CNT)])
+        st_obj['done'] = True; wt.cancel(); await br.close()
+    logs = [x for sub in res_all for x in sub]
+    stop_num = st_obj['stop_num']
+    print(f"Turbo Finished: {len(logs)} battles in {time.time()-t0:.1f}s")
     if stop_num: close_issue(stop_num, gh_tok)
     if not logs: return
     def build_rows(raw, req_n, flip=False):
@@ -109,7 +124,7 @@ async def main():
         if rev_nh: cur = merge_one(cur, rev_nh, opp_c, opp_lbl, my_c, my_lbl)
         json.dump(cur, open('db.json','w',encoding='utf-8'), ensure_ascii=False)
         subprocess.run(['git', 'add', 'db.json'], check=True)
-        subprocess.run(['git', 'commit', '-m', f'Save ({len(logs)} battles, stopped={bool(stop_num)})'], check=False)
+        subprocess.run(['git', 'commit', '-m', f'Turbo Save ({len(logs)} battles, stopped={bool(stop_num)})'], check=False)
         if subprocess.run(['git', 'push', 'origin', 'main']).returncode == 0: return
         time.sleep(random.uniform(1.5, 6.0))
 asyncio.run(main())
