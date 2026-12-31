@@ -20,3 +20,33 @@ jobs:
       - env:
           SIM_CFG: ${{ github.event.inputs.config }}
         run: python sim_worker.py "$SIM_CFG"
+      - if: always()
+        run: |
+          python -c '
+          import os, json, time, random, subprocess
+          if not os.path.exists("partial_out.json"): exit(0)
+          out = json.load(open("partial_out.json", encoding="utf-8"))
+          os.remove("partial_out.json")
+          def norm(s): return str(s).replace(" ", "").replace("(", "（").replace(")", "）")
+          subprocess.run(["git", "config", "user.name", "github-actions"], check=True)
+          subprocess.run(["git", "config", "user.email", "actions@github.com"], check=True)
+          for attempt in range(40):
+              subprocess.run(["git", "reset", "--hard", "HEAD"], check=False)
+              subprocess.run(["git", "pull", "--rebase", "origin", "main"], check=False)
+              cur = json.load(open("db.json", encoding="utf-8")) if os.path.exists("db.json") else []
+              def merge(dbl, items, mc, ml, oc, ol):
+                  if not items: return dbl
+                  mk = f"{mc}（{ml}）"
+                  pr = next((d for d in dbl if norm(d.get("my"))==norm(mk) and d.get("opp_char")==oc and d.get("opp_font")==ol), None)
+                  mg = {} if (not pr or out.get("force")) else {(h["sp"], round(float(h["pw"]),2), int(h["ang"])): h for h in pr.get("hands", [])}
+                  for h in items: mg[(h["sp"], round(float(h["pw"]),2), int(h["ang"]))] = h
+                  hl = sorted(mg.values(), key=lambda x:(x["w"], -x["l"]), reverse=True)
+                  return [d for d in dbl if not (norm(d.get("my"))==norm(mk) and d.get("opp_char")==oc and d.get("opp_font")==ol)] + [{"my":mk,"opp_char":oc,"opp_font":ol,"total":sum(h["n"] for h in hl),"hands":hl}]
+              cur = merge(cur, out.get("fwd"), out["my_c"], out["my_lbl"], out["opp_c"], out["opp_lbl"])
+              cur = merge(cur, out.get("rev"), out["opp_c"], out["opp_lbl"], out["my_c"], out["my_lbl"])
+              json.dump(cur, open("db.json","w",encoding="utf-8"), ensure_ascii=False)
+              subprocess.run(["git", "add", "db.json"], check=True)
+              subprocess.run(["git", "commit", "-m", "Merge partial/complete results"], check=False)
+              if subprocess.run(["git", "push", "origin", "main"]).returncode == 0: exit(0)
+              time.sleep(random.uniform(1.5, 6.0))
+          '
