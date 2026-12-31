@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>文字ブレード 60fps攻略DB v2.6</title><style>
+<title>文字ブレード 60fps攻略DB v2.7</title><style>
 body{font-family:sans-serif;background:#111;color:#eee;margin:0;padding:14px}.wrap{max-width:1100px;margin:0 auto}
 .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.header h1{font-size:18px;margin:0;display:flex;align-items:center;gap:8px}
 .ver{background:#4cc9f0;color:#000;font-size:11px;padding:2px 7px;border-radius:10px;font-weight:bold}
@@ -21,7 +21,7 @@ button.turbo{background:linear-gradient(90deg,#f77f00,#e63946);border:none;font-
 .stat-box{margin-top:10px;padding:10px;border-radius:8px;background:#16212e;border:1px solid #2b4c7e;font-size:13px;display:none}
 .bar-bg{width:100%;height:8px;background:#222;border-radius:4px;overflow:hidden;margin-top:6px}.bar-fill{height:100%;background:#4cc9f0;width:0%;transition:width .5s}
 @media(min-width:768px){.tabs{display:none}.grid{display:grid;grid-template-columns:1.35fr 1fr;gap:16px;align-items:start}.card{display:block!important}}
-</style></head><body><div class="wrap"><div class="header"><h1>⚔ 文字ブレード 60fps攻略DB <span class="ver">v2.6</span></h1><button style="width:auto;padding:7px 12px;background:#333;font-size:13px;border:none;border-radius:6px" onclick="loadDB()">🔄 再読込</button></div>
+</style></head><body><div class="wrap"><div class="header"><h1>⚔ 文字ブレード 60fps攻略DB <span class="ver">v2.7</span></h1><button style="width:auto;padding:7px 12px;background:#333;font-size:13px;border:none;border-radius:6px" onclick="loadDB()">🔄 再読込</button></div>
 <div class="tabs"><div class="tab active" onclick="showTab('db',this)">⚔ 攻略DB検索</div><div class="tab" onclick="showTab('cloud',this)">☁️ クラウド解析</div></div>
 <div class="grid"><div id="db" class="card"><h2>⚔ 攻略DB検索</h2><div id="db_stat" style="font-size:12px;color:#aaa;margin-bottom:6px">読み込み中...</div><div id="chips" class="chips"></div>
 <div class="row3"><input id="q" placeholder="自分の文字" oninput="render()"><select id="my_font" onchange="render()"><option value="ALL">全書体</option><option value="ゴシック">ゴシック</option><option value="明朝体">明朝体</option><option value="POP">POP体</option><option value="行書体">行書体</option></select><select id="rot" onchange="render()"><option value="ALL">全回転</option><option value="左回転">自分: 左回転</option><option value="右回転">自分: 右回転</option></select></div>
@@ -37,10 +37,10 @@ button.turbo{background:linear-gradient(90deg,#f77f00,#e63946);border:none;font-
 <div id="est_box" class="est"></div>
 <div id="dup_box" class="warn"><div id="dup_text"></div><label class="chk" style="color:#fff;margin-top:8px"><input type="checkbox" id="force_run" onchange="calc()"> 既存データを無視して全パターン強制再計算する</label></div>
 <label>GitHubトークン</label><div class="tok-box"><input id="c_tok" type="password" placeholder="ghp_..."><button type="button" class="eye" onclick="eye()">👁️</button></div>
-<button id="turbo_btn" class="turbo" onclick="run(true)" style="margin-top:8px;padding:12px">⚡ 2倍速並列で発射（左右自動分割・2台同時）</button>
+<button id="turbo_btn" class="turbo" onclick="run(true)" style="margin-top:8px;padding:12px">⚡ 2倍速並列で発射（未解析のみ自動分割）</button>
 <button id="run_btn" class="primary" onclick="run(false)" style="margin-top:6px;padding:10px;font-size:13px">🚀 通常発射（1台で実行）</button>
 <div id="stat_box" class="stat-box"><div id="c_msg" style="color:#4cc9f0;font-weight:bold"></div><div id="c_tmr" style="color:#ccc;font-size:12px;margin-top:4px"></div><div class="bar-bg"><div id="c_bar" class="bar-fill"></div></div></div></div></div></div><script>
-let DB=[],tId=null,pId=null,sT=0,eS=120;const FM={gothic:'ゴシック',mincho:'明朝体',pop:'POP体',gyosho:'行書体'};
+let DB=[],tId=null,pId=null,sT=0,eS=120,todoL=0,todoR=0;const FM={gothic:'ゴシック',mincho:'明朝体',pop:'POP体',gyosho:'行書体'};
 document.getElementById('c_tok').value=localStorage.getItem('gh_tok')||'';
 function eye(){const i=document.getElementById('c_tok');i.type=i.type==='password'?'text':'password';}
 function norm(s){return String(s||'').split(' ').join('').split('(').join('（').split(')').join('）');}
@@ -63,18 +63,22 @@ function calc(){
   const mk=norm(`${mc}（${FM[document.getElementById('my_f').value]}）`),ol=FM[document.getElementById('opp_f').value];
   const ex=DB.find(d=>d&&norm(d.my)===mk&&d.opp_char===oc&&d.opp_font===ol);
   const box=document.getElementById('dup_box'),btn=document.getElementById('run_btn'),tBtn=document.getElementById('turbo_btn'),fc=document.getElementById('force_run').checked;
-  let todoHands=c1;
+  let todoList=p1;
   if(ex&&!fc&&ex.hands){
     const doneMap=new Map(ex.hands.map(h=>[`${h.sp}_${(+h.pw).toFixed(2)}_${+h.ang}`,+h.n]));
-    todoHands=p1.filter(a=>{const n=doneMap.get(`${a.sp}_${a.pw.toFixed(2)}_${a.ang}`);return !(n!==undefined&&n>=c2);}).length;
+    todoList=p1.filter(a=>{const n=doneMap.get(`${a.sp}_${a.pw.toFixed(2)}_${a.ang}`);return !(n!==undefined&&n>=c2);});
   }
-  const skipHands=c1-todoHands,skipTot=skipHands*c2,runTot=todoHands*c2;
+  todoL=todoList.filter(a=>a.sp==='左回転').length;
+  todoR=todoList.filter(a=>a.sp==='右回転').length;
+  const todoHands=todoList.length,skipHands=c1-todoHands,skipTot=skipHands*c2,runTot=todoHands*c2;
   eS=runTot===0?0:Math.max(45,Math.round(40+runTot*0.06));
-  const eS2=runTot===0?0:Math.max(45,Math.round(40+(runTot*0.5)*0.06));
-  document.getElementById('est_box').innerHTML=`自分 <b>${c1}通り</b> × 相手 <b>${c2}通り</b> ＝ 全 <b>${tot.toLocaleString()}試合</b>`+(skipHands>0&&runTot>0?`<br><span style="color:#4cc9f0">⚡ 既存 ${skipTot.toLocaleString()}試合スキップ → 正味 <b>${runTot.toLocaleString()}試合</b></span>`:'')+(runTot>0?`<br>⏱ 通常1台: 約${fmt(eS)} ／ <b>2倍速並列: 約${fmt(eS2)}</b>`:`<br><span style="color:#ffd166">⏭️ 全試合がすでに解析済み（0試合）</span>`);
+  const maxSide=Math.max(todoL,todoR)*c2;
+  const eS2=runTot===0?0:Math.max(45,Math.round(40+maxSide*0.06));
+  document.getElementById('est_box').innerHTML=`自分 <b>${c1}通り</b> × 相手 <b>${c2}通り</b> ＝ 全 <b>${tot.toLocaleString()}試合</b>`+(skipHands>0&&runTot>0?`<br><span style="color:#4cc9f0">⚡ 既存 ${skipTot.toLocaleString()}試合スキップ → 正味 <b>${runTot.toLocaleString()}試合</b> (左${todoL*c2}・右${todoR*c2})</span>`:'')+(runTot>0?`<br>⏱ 通常1台: 約${fmt(eS)} ／ <b>並列: 約${fmt(eS2)}</b>`:`<br><span style="color:#ffd166">⏭️ 全試合がすでに解析済み（0試合）</span>`);
   const locked=(ex&&mc&&oc&&!fc&&runTot===0);
-  btn.disabled=locked;tBtn.disabled=locked||spVal!=='both';
-  tBtn.textContent=spVal!=='both'?'⚡ 2倍速並列（回転を「左右両方」にすると有効）':(locked?'⏭️ 解析済みのためスキップ':'⚡ 2倍速並列で発射（左右自動分割・2台同時）');
+  const can2=(todoL>0&&todoR>0);
+  btn.disabled=locked;tBtn.disabled=locked||!can2;
+  tBtn.textContent=locked?'⏭️ 解析済みのためスキップ':(can2?'⚡ 2倍速並列で発射（左・右を2台同時実行）':'⚡ 2倍速並列（片側のみ未解析のため下の通常発射で1台起動）');
   if(ex&&mc&&oc){
     box.style.display='block';
     document.getElementById('dup_text').innerHTML=fc?`🔥 強制再計算モード：全 <b>${tot.toLocaleString()}試合</b> を再計算します。`:(locked?`⚠️ <b>${ex.my} vs ${ex.opp_char}（${ex.opp_font}）</b>は全パターン解析済みです。`:`💡 既存 <b>${skipTot.toLocaleString()}試合</b> を自動スキップし、未解析の <b>${runTot.toLocaleString()}試合だけ</b>追加合体します。`);
@@ -102,19 +106,21 @@ async function run(parallel){
   const preRes=await fetch('https://api.github.com/repos/harukiwakatsuki-maker/Mojiblade-db/actions/workflows/analyze.yml/runs?per_page=5&t='+Date.now(),{headers:{'Authorization':'token '+tok,'Accept':'application/vnd.github.v3+json'}});
   const lastId=(((await preRes.json()).workflow_runs||[])[0]||{}).id||0;
   const base={my_c:mc,my_f:document.getElementById('my_f').value,my_spin:document.getElementById('my_spin').value,my_lv:+document.getElementById('my_lv').value,my_zero:document.getElementById('my_zero').checked,my_deg:+document.getElementById('my_deg').value,opp_c:oc,opp_f:document.getElementById('opp_f').value,opp_spin:document.getElementById('opp_spin').value,opp_lv:+document.getElementById('opp_lv').value,opp_zero:document.getElementById('opp_zero').checked,opp_deg:+document.getElementById('opp_deg').value,force:document.getElementById('force_run').checked};
-  const targetCount=parallel?2:1;
+  const use2=parallel&&(todoL>0&&todoR>0);
+  const targetCount=use2?2:1;
   const box=document.getElementById('stat_box'),msg=document.getElementById('c_msg'),tmr=document.getElementById('c_tmr'),bar=document.getElementById('c_bar'),btn=document.getElementById('run_btn'),tBtn=document.getElementById('turbo_btn');
-  box.style.display='block';btn.disabled=true;tBtn.disabled=true;msg.textContent=parallel?'⚡ 2台のサーバーを同時起動中...':'🚀 送信中...';bar.style.width='5%';
-  if(parallel){
+  box.style.display='block';btn.disabled=true;tBtn.disabled=true;msg.textContent=use2?'⚡ 2台のサーバーを同時起動中...':'🚀 送信中...';bar.style.width='5%';
+  if(use2){
     const r1=await postJob(tok,{...base,my_spin:'left'});
     await new Promise(r=>setTimeout(r,800));
     const r2=await postJob(tok,{...base,my_spin:'right'});
     if(r1.status!==204||r2.status!==204){msg.textContent='❌ 送信エラー';btn.disabled=false;tBtn.disabled=false;return;}
   }else{
-    const r=await postJob(tok,base);
+    const singleSpin=(!base.force&&todoL>0&&todoR===0)?'left':((!base.force&&todoR>0&&todoL===0)?'right':base.my_spin);
+    const r=await postJob(tok,{...base,my_spin:singleSpin});
     if(r.status!==204){msg.textContent='❌ エラー:'+r.status;btn.disabled=false;tBtn.disabled=false;return;}
   }
-  const estTarget=parallel?Math.max(45,Math.round(eS*0.55)):eS;
+  const estTarget=use2?Math.max(45,Math.round(eS*0.55)):eS;
   sT=Date.now();if(tId)clearInterval(tId);if(pId)clearInterval(pId);
   tId=setInterval(()=>{const s=Math.floor((Date.now()-sT)/1000);tmr.textContent='経過:'+fmt(s)+' / 目安:約'+fmt(estTarget);bar.style.width=Math.min(92,Math.round((s/Math.max(1,estTarget))*88))+'%';},1000);
   pId=setInterval(async()=>{try{
@@ -122,8 +128,8 @@ async function run(parallel){
     const newRuns=((await pr.json()).workflow_runs||[]).filter(x=>x.id>lastId);
     if(!newRuns.length)return;
     const done=newRuns.filter(x=>x.status==='completed').length;
-    if(done<targetCount){msg.textContent=parallel?`⚡ 2並列演算中（完了: ${done} / 2台）...`:'⚙️ 60fps演算中...';}
-    else{clearInterval(pId);msg.textContent='🔄 サイト反映を待機中...';bar.style.width='96%';let n=0;const sId=setInterval(async()=>{n++;await loadDB();if(n>=6){clearInterval(sId);clearInterval(tId);bar.style.width='100%';msg.textContent=parallel?'🎉 2倍速並列解析＆自動合体完了！':'🎉 解析完了！';tmr.textContent='DB更新済み';document.getElementById('q').value=mc;render();}},6000);}
+    if(done<targetCount){msg.textContent=use2?`⚡ 2並列演算中（完了: ${done} / 2台）...`:'⚙️ 60fps演算中...';}
+    else{clearInterval(pId);msg.textContent='🔄 サイト反映を待機中...';bar.style.width='96%';let n=0;const sId=setInterval(async()=>{n++;await loadDB();if(n>=6){clearInterval(sId);clearInterval(tId);bar.style.width='100%';msg.textContent=use2?'🎉 2倍速並列解析＆自動合体完了！':'🎉 解析完了！';tmr.textContent='DB更新済み';document.getElementById('q').value=mc;render();}},6000);}
   }catch(e){}},7000);
 }
 loadDB();</script></body></html>
