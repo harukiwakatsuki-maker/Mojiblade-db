@@ -2,55 +2,81 @@
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>文字ブレード 攻略DB & クラウド解析</title>
 <style>
-body{font-family:sans-serif;background:#111;color:#eee;margin:0;padding:12px}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#111;color:#eee;margin:0;padding:16px}
+.wrap{max-width:1080px;margin:0 auto}
+.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px}
+.header h1{font-size:20px;margin:0;color:#fff}
 .tabs{display:flex;gap:8px;margin-bottom:12px}
 .tab{flex:1;padding:10px;text-align:center;background:#222;border-radius:8px;cursor:pointer;font-weight:bold}
 .tab.active{background:#e63946;color:#fff}
-.card{background:#1e1e1e;padding:14px;border-radius:10px;margin-bottom:12px}
-input,select,button{width:100%;padding:10px;margin:6px 0;border-radius:6px;border:1px solid #444;background:#2a2a2a;color:#fff;font-size:16px;box-sizing:border-box}
-button{background:#e63946;border:none;font-weight:bold;cursor:pointer}
+.grid{display:block}
+.card{background:#1e1e1e;padding:16px;border-radius:12px;margin-bottom:14px;border:1px solid #2c2c2c}
+.card h2{font-size:16px;margin:0 0 10px 0;color:#4cc9f0}
+input,select,button{width:100%;padding:10px;margin:6px 0;border-radius:6px;border:1px solid #444;background:#2a2a2a;color:#fff;font-size:15px;box-sizing:border-box}
+button{background:#e63946;border:none;font-weight:bold;cursor:pointer;transition:opacity .2s}
+button:hover{opacity:0.9}
 .tok-box{position:relative;display:flex;align-items:center}
 .tok-box input{padding-right:44px}
 .eye-btn{position:absolute;right:8px;width:36px;height:36px;padding:0;margin:0;background:transparent;border:none;font-size:20px;cursor:pointer}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-.chip{background:#333;padding:6px 10px;border-radius:16px;font-size:13px;cursor:pointer}
-.row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #333;font-size:14px}
+.chip{background:#333;padding:6px 12px;border-radius:16px;font-size:13px;cursor:pointer;transition:background .15s}
+.chip:hover{background:#444}
+.list-box{max-height:540px;overflow-y:auto;margin-top:8px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:9px 6px;border-bottom:1px solid #333;font-size:14px}
+.row:hover{background:#262626}
 .win{color:#4cc9f0}.lose{color:#f72585}
+@media(min-width:768px){
+  .tabs{display:none}
+  .grid{display:grid;grid-template-columns:1.4fr 1fr;gap:18px;align-items:start}
+  .card{display:block !important}
+}
 </style></head><body>
-<div class="tabs">
-  <div class="tab active" onclick="showTab('db',this)">⚔ 攻略DB検索</div>
-  <div class="tab" onclick="showTab('cloud',this)">☁️ 全自動クラウド解析</div>
-</div>
-<div id="db" class="card">
-  <div id="db_stat" style="font-size:12px;color:#aaa">読み込み中...</div>
-  <div id="chips" class="chips"></div>
-  <div style="display:flex;gap:6px">
-    <input id="q" placeholder="自分の文字 (例: 文)" oninput="render()" style="flex:1">
-    <select id="my_font" onchange="render()" style="flex:1">
-      <option value="ALL">全書体</option>
-      <option value="ゴシック">ゴシック</option>
-      <option value="明朝体">明朝体</option>
-      <option value="POP">POP</option>
-      <option value="行書体">行書体</option>
-    </select>
+<div class="wrap">
+  <div class="header">
+    <h1>⚔ 文字ブレード 60fps攻略DB & クラウド解析</h1>
+    <button style="width:auto;padding:8px 14px;background:#333" onclick="loadDB()">🔄 最新DBを再読込</button>
   </div>
-  <select id="rot" onchange="render()">
-    <option value="ALL">全回転</option>
-    <option value="L">自分: 左回転</option>
-    <option value="R">自分: 右回転</option>
-  </select>
-  <div id="list" style="margin-top:8px"></div>
-</div>
-<div id="cloud" class="card" style="display:none">
-  <label>解析する文字 (1文字)</label><input id="c_char" value="文" maxlength="2">
-  <label>書体</label><select id="c_font"><option value="ゴシック">ゴシック</option><option value="明朝体">明朝体</option><option value="POP">POP</option><option value="行書体">行書体</option></select>
-  <label>GitHubトークン (目のマークで確認可能)</label>
-  <div class="tok-box">
-    <input id="c_tok" type="password" placeholder="ghp_...">
-    <button type="button" class="eye-btn" onclick="toggleEye()">👁️</button>
+  <div class="tabs">
+    <div class="tab active" onclick="showTab('db',this)">⚔ 攻略DB検索</div>
+    <div class="tab" onclick="showTab('cloud',this)">☁️ 全自動クラウド解析</div>
   </div>
-  <button onclick="runCloud()">🚀 クラウド60fps解析を発射</button>
-  <div id="c_msg" style="margin-top:8px;color:#4cc9f0"></div>
+  <div class="grid">
+    <div id="db" class="card">
+      <h2>⚔ 攻略DB検索</h2>
+      <div id="db_stat" style="font-size:12px;color:#aaa;margin-bottom:6px">読み込み中...</div>
+      <div id="chips" class="chips"></div>
+      <div style="display:flex;gap:8px">
+        <input id="q" placeholder="自分の文字 (例: 文)" oninput="render()" style="flex:1">
+        <select id="my_font" onchange="render()" style="flex:1">
+          <option value="ALL">全書体</option>
+          <option value="ゴシック">ゴシック</option>
+          <option value="明朝体">明朝体</option>
+          <option value="POP">POP</option>
+          <option value="行書体">行書体</option>
+        </select>
+        <select id="rot" onchange="render()" style="flex:1">
+          <option value="ALL">全回転</option>
+          <option value="L">自分: 左回転</option>
+          <option value="R">自分: 右回転</option>
+        </select>
+      </div>
+      <div id="list" class="list-box"></div>
+    </div>
+    <div id="cloud" class="card" style="display:none">
+      <h2>☁️ 全自動クラウド60fps解析</h2>
+      <label style="font-size:13px;color:#ccc">解析する文字 (1文字)</label>
+      <input id="c_char" value="文" maxlength="2">
+      <label style="font-size:13px;color:#ccc">書体</label>
+      <select id="c_font"><option value="ゴシック">ゴシック</option><option value="明朝体">明朝体</option><option value="POP">POP</option><option value="行書体">行書体</option></select>
+      <label style="font-size:13px;color:#ccc">GitHubトークン (目のマークで確認可能・自動保存)</label>
+      <div class="tok-box">
+        <input id="c_tok" type="password" placeholder="ghp_...">
+        <button type="button" class="eye-btn" onclick="toggleEye()">👁️</button>
+      </div>
+      <button onclick="runCloud()" style="margin-top:10px;padding:12px">🚀 クラウド60fps解析を発射</button>
+      <div id="c_msg" style="margin-top:10px;color:#4cc9f0;font-size:14px"></div>
+    </div>
+  </div>
 </div>
 <script>
 let DB={};
@@ -61,7 +87,7 @@ async function loadDB(){
   const r=await fetch('db.json?t='+Date.now());
   DB=await r.json();
   const keys=Object.keys(DB);
-  document.getElementById('db_stat').textContent='登録データ総数: '+keys.length+'件'+(keys.length?' (例: '+keys[0]+')':' → ☁️タブから解析を発射すると自動で増えます！');
+  document.getElementById('db_stat').textContent='登録データ総数: '+keys.length+'件'+(keys.length?' (例: '+keys[0]+')':' → クラウド解析を発射すると自動で増えます');
   const chars=new Set();
   keys.forEach(k=>{const p=k.split(/[_|\-\/]/);if(p.length>=2)chars.add(p[0]+'_'+p[1]);else if(p[0])chars.add(p[0]+'_');});
   const cel=document.getElementById('chips');cel.innerHTML='';
@@ -75,7 +101,7 @@ async function loadDB(){
 }
 function render(){
   const q=document.getElementById('q').value.trim(),mf=document.getElementById('my_font').value,rot=document.getElementById('rot').value,el=document.getElementById('list');
-  if(!q){el.innerHTML='上の登録キャラをタップするか、文字を入力してください';return;}
+  if(!q){el.innerHTML='<div style="color:#888;padding:10px 0">上の登録キャラをタップするか、文字を入力してください</div>';return;}
   let rows=[];
   for(const[k,v]of Object.entries(DB)){
     if(!k.includes(q))continue;
@@ -86,7 +112,7 @@ function render(){
     rows.push({k,w,l,rate});
   }
   rows.sort((a,b)=>b.rate-a.rate);
-  el.innerHTML=rows.map(r=>`<div class="row"><span>${r.k}</span><b class="${r.rate>=50?'win':'lose'}">${r.rate}% (${r.w}勝${r.l}敗)</b></div>`).join('')||'該当データなし';
+  el.innerHTML=rows.map(r=>`<div class="row"><span>${r.k}</span><b class="${r.rate>=50?'win':'lose'}">${r.rate}% (${r.w}勝${r.l}敗)</b></div>`).join('')||'<div style="color:#888;padding:10px 0">該当データなし</div>';
 }
-async function runCloud(){const tok=document.getElementById('c_tok').value.trim(),ch=document.getElementById('c_char').value.trim(),ft=document.getElementById('c_font').value,msg=document.getElementById('c_msg');if(!tok||!ch){msg.textContent='トークンと文字を入力してください';return;}localStorage.setItem('gh_tok',tok);msg.textContent='送信中...';const r=await fetch('https://api.github.com/repos/harukiwakatsuki-maker/Mojiblade-db/actions/workflows/analyze.yml/dispatches',{method:'POST',headers:{'Authorization':'token '+tok,'Accept':'application/vnd.github.v3+json'},body:JSON.stringify({ref:'main',inputs:{char:ch,font:ft}})});msg.textContent=r.status===204?'✅ 解析発射成功！数分後にDBへ自動反映されます':'❌ エラー: '+r.status;}
+async function runCloud(){const tok=document.getElementById('c_tok').value.trim(),ch=document.getElementById('c_char').value.trim(),ft=document.getElementById('c_font').value,msg=document.getElementById('c_msg');if(!tok||!ch){msg.textContent='トークンと文字を入力してください';return;}localStorage.setItem('gh_tok',tok);msg.textContent='送信中...';const r=await fetch('https://api.github.com/repos/harukiwakatsuki-maker/Mojiblade-db/actions/workflows/analyze.yml/dispatches',{method:'POST',headers:{'Authorization':'token '+tok,'Accept':'application/vnd.github.v3+json'},body:JSON.stringify({ref:'main',inputs:{char:ch,font:ft}})});msg.textContent=r.status===204?'✅ 解析発射成功！数分後に右上の「最新DBを再読込」を押してください':'❌ エラー: '+r.status;}
 loadDB();</script></body></html>
