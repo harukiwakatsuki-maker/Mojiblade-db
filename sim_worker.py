@@ -22,31 +22,32 @@ async def main():
     my_lbl, opp_lbl = F_MAP.get(my_f, my_f), F_MAP.get(opp_f, opp_f)
     p1_c = combos(int(cfg['my_deg']), int(cfg['my_lv']), bool(cfg['my_zero']), cfg['my_spin'])
     p2_c = combos(int(cfg['opp_deg']), int(cfg['opp_lv']), bool(cfg['opp_zero']), cfg['opp_spin'])
-    all_tasks = [(a, b) for a in p1_c for b in p2_c]
 
     db = json.load(open('db.json', encoding='utf-8')) if os.path.exists('db.json') else []
     my_key = f'{my_c}（{my_lbl}）'
     ex = next((d for d in db if norm_my(d.get('my'))==norm_my(my_key) and d.get('opp_char')==opp_c and d.get('opp_font')==opp_lbl), None)
 
-    done_hands = set()
+    done_hands = {}
     if ex and not force:
         for h in ex.get('hands', []):
-            done_hands.add((h['sp'], float(h['pw']), int(h['ang'])))
+            done_hands[(h['sp'], round(float(h['pw']), 2), int(h['ang']))] = int(h.get('n', 0))
 
-    tasks = []
-    for a, b in all_tasks:
+    p1_todo = []
+    for a in p1_c:
         sp1 = '左回転' if a['s']==1 else '右回転'
-        if not force and (sp1, float(a['p']), int(a['a'])) in done_hands and ex and ex.get('total', 0) >= len(all_tasks):
+        key = (sp1, round(float(a['p']), 2), int(a['a']))
+        if not force and key in done_hands and done_hands[key] >= len(p2_c):
             continue
-        if not force and (sp1, float(a['p']), int(a['a'])) in done_hands and len(p2_c) <= (ex['hands'][0]['n'] if ex and ex.get('hands') else 0):
-            continue
-        tasks.append((a, b))
+        p1_todo.append(a)
+
+    tasks = [(a, b) for a in p1_todo for b in p2_c]
+    total_all = len(p1_c) * len(p2_c)
+    print(f'Total requested: {total_all} | Skipped existing: {total_all - len(tasks)} | To run: {len(tasks)}')
 
     if not tasks:
-        print('All requested patterns already exist in db.json. Skipped 100%.')
+        print('100% skipped! Nothing new to compute.')
         return
 
-    print(f'Running {len(tasks)} new battles (skipped {len(all_tasks)-len(tasks)} existing)...')
     logs = []
     async with async_playwright() as p:
         br = await p.chromium.launch(headless=True, args=['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-webgl'])
@@ -67,19 +68,19 @@ async def main():
             s2 = x['s1'] if flip else x['s2']
             win = (x['w']==1) if flip else (x['w']==0)
             lose = (x['w']==0) if flip else (x['w']==1)
-            rows.append({'sp':'左回転' if s1==1 else '右回転','pw':float(p1),'ang':int(a1),'sp2':'左回転' if s2==1 else '右回転','w':int(win),'l':int(lose),'d':int(x['w'] is None)})
+            rows.append({'sp':'左回転' if s1==1 else '右回転','pw':round(float(p1),2),'ang':int(a1),'sp2':'左回転' if s2==1 else '右回転','w':int(win),'l':int(lose),'d':int(x['w'] is None)})
         df = pd.DataFrame(rows)
         new_hands = {}
         for (sp, pw, ang), g in df.groupby(['sp','pw','ang']):
             vl = round(g[g['sp2']=='左回転']['w'].mean()*100,1) if len(g[g['sp2']=='左回転']) else 0
             vr = round(g[g['sp2']=='右回転']['w'].mean()*100,1) if len(g[g['sp2']=='右回転']) else 0
-            new_hands[(sp, float(pw), int(ang))] = {'sp':sp,'pw':float(pw),'ang':int(ang),'n':int(len(g)),'w':round(g['w'].mean()*100,1),'l':round(g['l'].mean()*100,1),'d':round(g['d'].mean()*100,1),'vl':vl,'vr':vr}
+            new_hands[(sp, round(float(pw),2), int(ang))] = {'sp':sp,'pw':round(float(pw),2),'ang':int(ang),'n':int(len(g)),'w':round(g['w'].mean()*100,1),'l':round(g['l'].mean()*100,1),'d':round(g['d'].mean()*100,1),'vl':vl,'vr':vr}
         m_key = f'{mc}（{ml}）'
         prev = next((d for d in db if norm_my(d.get('my'))==norm_my(m_key) and d.get('opp_char')==oc and d.get('opp_font')==ol), None)
         merged = {}
         if prev and not force:
             for h in prev.get('hands', []):
-                merged[(h['sp'], float(h['pw']), int(h['ang']))] = h
+                merged[(h['sp'], round(float(h['pw']),2), int(h['ang']))] = h
         merged.update(new_hands)
         h_list = sorted(merged.values(), key=lambda x:(x['w'], -x['l']), reverse=True)
         tot_n = sum(h['n'] for h in h_list)
