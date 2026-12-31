@@ -47,8 +47,14 @@ function cnt(d,l,z,s){const c=Math.max(1,Math.round(360/d)),sp=s==='both'?2:1;re
 function calc(){
   const c1=cnt(+document.getElementById('my_deg').value,+document.getElementById('my_lv').value,document.getElementById('my_zero').checked,document.getElementById('my_spin').value);
   const c2=cnt(+document.getElementById('opp_deg').value,+document.getElementById('opp_lv').value,document.getElementById('opp_zero').checked,document.getElementById('opp_spin').value);
-  const tot=c1*c2;eS=Math.max(55,Math.round(45+tot*0.06));
-  document.getElementById('est_box').innerHTML=`自分 <b>${c1}通り</b> × 相手 <b>${c2}通り</b> ＝ 合計 <b>${tot.toLocaleString()}試合</b>（約${fmt(eS)}）`;
+  const mc0=Array.from(document.getElementById('my_c').value.trim())[0]||'',oc0=Array.from(document.getElementById('opp_c').value.trim())[0]||'';
+  const mk0=norm(`${mc0}（${FM[document.getElementById('my_f').value]}）`),ol0=FM[document.getElementById('opp_f').value];
+  const ex0=DB.find(d=>d&&norm(d.my)===mk0&&d.opp_char===oc0&&d.opp_font===ol0);
+  const fc0=document.getElementById('force_run').checked;
+  const skipHands=(ex0&&!fc0&&ex0.hands&&ex0.hands[0]&&ex0.hands[0].n>=c2)?Math.min(c1,ex0.hands.length):0;
+  const runTot=Math.max(0,(c1-skipHands)*c2),tot=c1*c2;
+  eS=Math.max(45,Math.round(40+runTot*0.06));
+  document.getElementById('est_box').innerHTML=`自分 <b>${c1}通り</b> × 相手 <b>${c2}通り</b> ＝ 全 <b>${tot.toLocaleString()}試合</b>`+(skipHands?`<br><span style="color:#4cc9f0">⚡ 既存 ${skipHands*c2}試合スキップ → 正味 <b>${runTot.toLocaleString()}試合</b>（約${fmt(eS)}）</span>`:`（約${fmt(eS)}）`);
   const mc=Array.from(document.getElementById('my_c').value.trim())[0]||'',oc=Array.from(document.getElementById('opp_c').value.trim())[0]||'';
   const mk=norm(`${mc}（${FM[document.getElementById('my_f').value]}）`),ol=FM[document.getElementById('opp_f').value];
   const ex=DB.find(d=>d&&norm(d.my)===mk&&d.opp_char===oc&&d.opp_font===ol);
