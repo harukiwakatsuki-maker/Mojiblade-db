@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>文字ブレード 60fps攻略DB v5.6</title><style>
+<title>文字ブレード 60fps攻略DB v5.7</title><style>
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#111;color:#eee;margin:0;padding:12px}.wrap{max-width:1200px;margin:0 auto}
 .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.header h1{font-size:18px;margin:0;display:flex;align-items:center;gap:8px}
 .ver{background:#4cc9f0;color:#000;font-size:11px;padding:2px 8px;border-radius:10px;font-weight:bold}
@@ -21,7 +21,7 @@ button.primary{background:#e63946;border:none;font-weight:bold;cursor:pointer;pa
 .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:99;padding:12px;overflow-y:auto}
 .m-inner{background:#1e1e1e;max-width:480px;margin:16px auto;padding:14px;border-radius:12px;border:1px solid #444}
 @media(min-width:860px){.tabs{display:none}.grid{display:grid;grid-template-columns:1.35fr 1fr;gap:16px;align-items:start}.card{display:block!important}}
-</style><link rel="stylesheet" href="https://tsukuruum.pages.dev/games/moji-blade/style.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@900&family=Noto+Serif+JP:wght@900&family=M+PLUS+Rounded+1c:wght@900&family=Yuji+Syuku&display=swap"></head><body><div class="wrap"><div class="header"><h1>⚔ 文字ブレード 60fps攻略DB <span class="ver">v5.6</span></h1><button style="width:auto;padding:6px 12px;background:#333;font-size:12px;border:none;border-radius:6px" onclick="loadDB()">🔄 DB再読込</button></div>
+</style><link rel="stylesheet" href="https://tsukuruum.pages.dev/games/moji-blade/style.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@900&family=Noto+Serif+JP:wght@900&family=M+PLUS+Rounded+1c:wght@900&family=Yuji+Syuku&display=swap"></head><body><div class="wrap"><div class="header"><h1>⚔ 文字ブレード 60fps攻略DB <span class="ver">v5.7</span></h1><button style="width:auto;padding:6px 12px;background:#333;font-size:12px;border:none;border-radius:6px" onclick="loadDB()">🔄 DB再読込</button></div>
 <div class="tabs"><div class="tab active" onclick="showTab('db',this)">⚔ 攻略DB検索・AI解説</div><div class="tab" onclick="showTab('cloud',this)">☁️ 並列クラウド解析</div></div>
 <div class="grid"><div id="db" class="card"><h2>⚔ 攻略DB検索 ＆ 盤面・AI解説</h2><div id="db_stat" style="font-size:12px;color:#aaa">読み込み中...</div><div id="chips" class="chips"></div>
 <div class="row2"><div><label>🔵 自分の文字</label><input id="q_my" class="one-ch" placeholder="例: 文"></div><div><label>書体</label><select id="f_my" onchange="render()"><option value="ALL">全書体</option><option value="ゴシック">ゴシック</option><option value="明朝体">明朝体</option><option value="POP体">POP体</option><option value="行書体">行書体</option></select></div></div>
@@ -62,7 +62,7 @@ button.primary{background:#e63946;border:none;font-weight:bold;cursor:pointer;pa
 <div id="slots_area"></div>
 </div></div></div>
 <div id="sim_modal" class="modal"><div class="m-inner">
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b id="m_title" style="color:#4cc9f0">⚔ 2Dトップビュー物理リプレイ</b><button type="button" onclick="closeSim()" style="width:auto;padding:4px 10px;margin:0;background:#444">✕ 閉じる</button></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b id="m_title" style="color:#4cc9f0">⚔ 2Dトップビュー物理リプレイ</b><div style="display:flex;gap:6px"><button type="button" onclick="replaySim()" style="width:auto;padding:4px 10px;margin:0;background:#2b2d42;border:1px solid #4cc9f0;color:#4cc9f0;font-size:12px">🔄 もう一回</button><button type="button" onclick="closeSim()" style="width:auto;padding:4px 10px;margin:0;background:#444">✕ 閉じる</button></div></div>
   <div id="m_info" style="font-size:12px;color:#ccc;margin-bottom:6px"></div>
   <div class="row3" style="margin-bottom:6px">
     <div><label>相手回転</label><select id="m_osp" onchange="replaySim()"><option value="1">左回転</option><option value="-1">右回転</option></select></div>
@@ -72,7 +72,7 @@ button.primary{background:#e63946;border:none;font-weight:bold;cursor:pointer;pa
   <canvas id="sim_cv" width="320" height="320" style="display:block;margin:0 auto;background:#09101a;border-radius:50%;border:2px solid #3a86ff"></canvas>
   <div id="m_stat" style="text-align:center;font-size:13px;font-weight:bold;color:#ffd166;margin-top:8px"></div>
 </div></div><script>
-let DB=[], sortDir='hi', curSim=null, simAnim=null, curFlat=[], aiHist=[], aiModel='';
+let DB=[], sortDir='hi', curSim=null, simAnim=null, simSess=0, curFlat=[], aiHist=[], aiModel='';
 const FM={gothic:'ゴシック',mincho:'明朝体',pop:'POP体',gyosho:'行書体'};
 const RFM={'ゴシック':'gothic','明朝体':'mincho','明朝':'mincho','POP体':'pop','POP':'pop','行書体':'brush','行書':'brush','gyosho':'brush'};
 const GAME_BASE="".concat("https://","tsukuruum",".pages.dev/games/moji-blade/");
@@ -199,9 +199,9 @@ function openSim(h){
   }
   replaySim();
 }
-function closeSim(){document.getElementById('sim_modal').style.display='none';if(simAnim)cancelAnimationFrame(simAnim);}
+function closeSim(){simSess++;document.getElementById('sim_modal').style.display='none';if(simAnim)cancelAnimationFrame(simAnim);if(window._curBattle){try{window._curBattle.dispose();}catch(e){}window._curBattle=null;}}
 async function replaySim(){
-  if(!curSim)return;if(simAnim)cancelAnimationFrame(simAnim);
+  if(!curSim)return;const mySess=++simSess;if(simAnim)cancelAnimationFrame(simAnim);if(window._curBattle){try{window._curBattle.dispose();}catch(e){}window._curBattle=null;}
   const oldCv=document.getElementById('sim_cv'),stEl=document.getElementById('m_stat');
   const cv=document.createElement('canvas');cv.id='sim_cv';
   oldCv.parentNode.replaceChild(cv,oldCv);
@@ -214,7 +214,7 @@ async function replaySim(){
     const [{GlyphLibrary},{Battle,initPhysics,canonicalRankedActions},{ArenaView}]=await Promise.all([import(GAME_BASE+'glyph.js?v=1.1.9'),import(GAME_BASE+'physics.js'),import(GAME_BASE+'render.js')]);
     await initPhysics();
     const [m,o]=await Promise.all([GlyphLibrary.load(mf==='gyosho'?'brush':mf),GlyphLibrary.load(of==='gyosho'?'brush':of)]);
-    if(window._arenaView){try{window._arenaView.renderer?.dispose();}catch(e){}}const view=new ArenaView(cv);window._arenaView=view;if(view.renderer){view.renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));view.renderer.setSize(320,320,false);}cv.style.cssText='display:block;margin:0 auto;width:100%;max-width:340px;height:auto;aspect-ratio:1/1;border-radius:12px;border:2px solid #3a86ff';const b=new Battle([m.get(mc,'mixed'),o.get(oc,'mixed')],undefined,{stageId:'standard',timeLimit:45,topSize:1,faceOpponent:true});
+    if(window._arenaView){try{window._arenaView.renderer?.dispose();}catch(e){}}const view=new ArenaView(cv);window._arenaView=view;if(view.renderer){view.renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));view.renderer.setSize(320,320,false);}cv.style.cssText='display:block;margin:0 auto;width:100%;max-width:340px;height:auto;aspect-ratio:1/1;border-radius:12px;border:2px solid #3a86ff';if(mySess!==simSess)return;const b=new Battle([m.get(mc,'mixed'),o.get(oc,'mixed')],undefined,{stageId:'standard',timeLimit:45,topSize:1,faceOpponent:true});window._curBattle=b;
     b.faceOpponent();view.clearEffects();view.setBattle(b,0);
     b.launchPair(canonicalRankedActions([{angle:a1*Math.PI/180,power:p1,spinDirection:s1},{angle:a2*Math.PI/180,power:p2,spinDirection:s2}]));
     let st=0,afterSt=0;
