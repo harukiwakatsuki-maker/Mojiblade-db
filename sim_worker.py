@@ -55,16 +55,16 @@ async def main():
         await br.close()
     if stop_num: close_issue(stop_num, gh_tok)
     if not logs: return
-    def build_rows(raw, flip=False):
+    def build_rows(raw, req_n, flip=False):
         rows = [{'sp':'左回転' if (x['s2'] if flip else x['s1'])==1 else '右回転','pw':round(float(x['p2'] if flip else x['p1']),2),'ang':int(x['a2'] if flip else x['a1']),'sp2':'左回転' if (x['s1'] if flip else x['s2'])==1 else '右回転','w':int((x['w']==1) if flip else (x['w']==0)),'l':int((x['w']==0) if flip else (x['w']==1)),'d':int(x['w'] is None)} for x in raw]
         nh = {}
         for (sp, pw, ang), g in pd.DataFrame(rows).groupby(['sp','pw','ang']):
-            if len(g) < len(p2_c) and not stop_num: continue
+            if len(g) < req_n and not stop_num: continue
             vl = round(g[g['sp2']=='左回転']['w'].mean()*100,1) if len(g[g['sp2']=='左回転']) else 0
             vr = round(g[g['sp2']=='右回転']['w'].mean()*100,1) if len(g[g['sp2']=='右回転']) else 0
             nh[(sp, round(float(pw),2), int(ang))] = {'sp':sp,'pw':round(float(pw),2),'ang':int(ang),'n':int(len(g)),'w':round(g['w'].mean()*100,1),'l':round(g['l'].mean()*100,1),'d':round(g['d'].mean()*100,1),'vl':vl,'vr':vr}
         return nh
-    fwd_nh, rev_nh = build_rows(logs, False), (build_rows(logs, True) if not (my_c==opp_c and my_f==opp_f) else None)
+    fwd_nh, rev_nh = build_rows(logs, len(p2_c), False), (build_rows(logs, len(p1_c), True) if not (my_c==opp_c and my_f==opp_f) else None)
     subprocess.run(['git', 'config', 'user.name', 'github-actions'], check=True)
     subprocess.run(['git', 'config', 'user.email', 'actions@github.com'], check=True)
     for attempt in range(40):
