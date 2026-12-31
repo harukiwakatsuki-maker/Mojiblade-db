@@ -19,5 +19,4 @@ jobs:
       - run: pip install playwright pandas && playwright install chromium
       - env:
           SIM_CFG: ${{ github.event.inputs.config }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python sim_worker.py "$SIM_CFG"
