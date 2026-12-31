@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>文字ブレード 60fps攻略DB v3.0</title><style>
+<title>文字ブレード 60fps攻略DB v3.1</title><style>
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#111;color:#eee;margin:0;padding:12px}.wrap{max-width:1200px;margin:0 auto}
 .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.header h1{font-size:18px;margin:0;display:flex;align-items:center;gap:8px}
 .ver{background:#4cc9f0;color:#000;font-size:11px;padding:2px 8px;border-radius:10px;font-weight:bold}
@@ -12,31 +12,27 @@ label{font-size:11px;color:#bbb;display:block;margin-top:4px}input,select,button
 button.primary{background:#e63946;border:none;font-weight:bold;cursor:pointer;padding:11px}button.primary:disabled{background:#555;cursor:not-allowed}
 .tok-box{position:relative;display:flex;align-items:center}.tok-box input{padding-right:40px}.eye{position:absolute;right:4px;width:32px;height:32px;padding:0;margin:0;background:none;border:none;font-size:16px;cursor:pointer}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.chip{background:#333;padding:5px 11px;border-radius:16px;font-size:12px;cursor:pointer}
-.yt-tabs{display:flex;gap:8px;margin:8px 0}.yt-pill{padding:6px 14px;border-radius:18px;background:#2a2a2a;font-size:13px;font-weight:bold;cursor:pointer;border:1px solid #444}.yt-pill.active{background:#fff;color:#000;border-color:#fff}
+.yt-tabs{display:flex;gap:8px;margin:8px 0;align-items:center}.yt-pill{padding:6px 14px;border-radius:18px;background:#2a2a2a;font-size:13px;font-weight:bold;cursor:pointer;border:1px solid #444}.yt-pill.active{background:#fff;color:#000;border-color:#fff}
 .scroll10{max-height:430px;overflow-y:auto;border:1px solid #333;border-radius:8px;background:#161616}
 .h-item{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-bottom:1px solid #282828;font-size:13px;height:42px;box-sizing:border-box}
 .det-btn{width:auto;padding:4px 10px;margin:0;background:#2b2d42;border:1px solid #4cc9f0;color:#4cc9f0;font-size:12px;border-radius:6px;cursor:pointer}
 .slot{background:#16212e;border:1px solid #2b4c7e;border-radius:8px;padding:10px;margin-top:8px;font-size:13px}
 .bar-bg{width:100%;height:7px;background:#222;border-radius:4px;overflow:hidden;margin:6px 0}.bar-fill{height:100%;background:#4cc9f0;width:0%;transition:width .4s}
-.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:99;padding:12px;overflow-y:auto}
-.m-inner{background:#1e1e1e;max-width:520px;margin:20px auto;padding:14px;border-radius:12px;border:1px solid #444}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:99;padding:12px;overflow-y:auto}
+.m-inner{background:#1e1e1e;max-width:480px;margin:16px auto;padding:14px;border-radius:12px;border:1px solid #444}
 @media(min-width:860px){.tabs{display:none}.grid{display:grid;grid-template-columns:1.35fr 1fr;gap:16px;align-items:start}.card{display:block!important}}
-</style></head><body><div class="wrap"><div class="header"><h1>⚔ 文字ブレード 60fps攻略DB <span class="ver">v3.0</span></h1><button style="width:auto;padding:6px 12px;background:#333;font-size:12px;border:none;border-radius:6px" onclick="loadDB()">🔄 DB再読込</button></div>
+</style></head><body><div class="wrap"><div class="header"><h1>⚔ 文字ブレード 60fps攻略DB <span class="ver">v3.1</span></h1><button style="width:auto;padding:6px 12px;background:#333;font-size:12px;border:none;border-radius:6px" onclick="loadDB()">🔄 DB再読込</button></div>
 <div class="tabs"><div class="tab active" onclick="showTab('db',this)">⚔ 攻略DB検索・AI解説</div><div class="tab" onclick="showTab('cloud',this)">☁️ 並列クラウド解析</div></div>
 <div class="grid"><div id="db" class="card"><h2>⚔ 攻略DB検索 ＆ 盤面・AI解説</h2><div id="db_stat" style="font-size:12px;color:#aaa">読み込み中...</div><div id="chips" class="chips"></div>
-<div class="row2"><div><label>🔵 自分の文字</label><input id="q_my" class="one-ch" placeholder="例: 文" oninput="render()"></div><div><label>書体</label><select id="f_my" onchange="render()"><option value="ALL">全書体</option><option value="ゴシック">ゴシック</option><option value="明朝体">明朝体</option><option value="POP体">POP体</option><option value="行書体">行書体</option></select></div></div>
-<div class="row2"><div><label>🔴 相手の文字</label><input id="q_opp" class="one-ch" placeholder="例: 字 (空欄で全相手)" oninput="render()"></div><div><label>相手書体</label><select id="f_opp" onchange="render()"><option value="ALL">全書体</option><option value="ゴシック">ゴシック</option><option value="明朝体">明朝体</option><option value="POP体">POP体</option><option value="行書体">行書体</option></select></div></div>
+<div class="row2"><div><label>🔵 自分の文字</label><input id="q_my" class="one-ch" placeholder="例: 文"></div><div><label>書体</label><select id="f_my" onchange="render()"><option value="ALL">全書体</option><option value="ゴシック">ゴシック</option><option value="明朝体">明朝体</option><option value="POP体">POP体</option><option value="行書体">行書体</option></select></div></div>
+<div class="row2"><div><label>🔴 相手の文字</label><input id="q_opp" class="one-ch" placeholder="例: 字 (空欄で全相手)"></div><div><label>相手書体</label><select id="f_opp" onchange="render()"><option value="ALL">全書体</option><option value="ゴシック">ゴシック</option><option value="明朝体">明朝体</option><option value="POP体">POP体</option><option value="行書体">行書体</option></select></div></div>
 <div class="yt-tabs"><div id="srt_hi" class="yt-pill active" onclick="setSort('hi')">🔥 勝率が高い順</div><div id="srt_lo" class="yt-pill" onclick="setSort('lo')">💀 勝率が低い順</div><select id="rot" onchange="render()" style="width:auto;margin:0;padding:5px 8px;font-size:12px"><option value="ALL">全回転</option><option value="左回転">左回転のみ</option><option value="右回転">右回転のみ</option></select></div>
 <div id="list" class="scroll10"></div>
 <div id="ana_panel" style="display:none;margin-top:12px;background:#151c24;border:1px solid #2b4c7e;border-radius:10px;padding:12px">
-  <div style="font-weight:bold;color:#4cc9f0;font-size:14px;margin-bottom:8px">♟️ 将棋風・360°有利ポジ/不利ポジ盤面図 ＆ 🎙️ 解説員AI</div>
+  <div style="font-weight:bold;color:#4cc9f0;font-size:14px;margin-bottom:8px">♟️ 発射角度別・勝率扇形マップ（下:自分 → 上:相手） ＆ 🎙️ 解説員AI</div>
   <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-    <svg id="board_svg" width="180" height="180" viewBox="-100 -100 200 200" style="background:#0b131e;border-radius:50%;border:2px solid #3a86ff;flex-shrink:0;margin:0 auto"></svg>
-    <div id="auto_comment" style="flex:1;min-width:210px;font-size:13px;line-height:1.55;color:#e2e8f0"></div>
-  </div>
-  <div style="margin-top:10px;border-top:1px solid #2b4c7e;padding-top:8px">
-    <div style="display:flex;gap:6px"><input id="gem_key" type="password" placeholder="Gemini APIキー (AIza... 任意)" style="font-size:12px;padding:6px"><button type="button" onclick="askGemini()" style="width:auto;white-space:nowrap;padding:6px 12px;background:#3a86ff;font-size:12px">🎙️ Gemini解説員に詳しく聞く</button></div>
-    <div id="gem_out" style="margin-top:6px;font-size:13px;color:#ffd166;line-height:1.55"></div>
+    <svg id="board_svg" width="220" height="220" viewBox="-115 -115 230 230" style="background:#0b131e;border-radius:14px;border:1px solid #3a86ff;flex-shrink:0;margin:0 auto"></svg>
+    <div id="auto_comment" style="flex:1;min-width:220px;font-size:13px;line-height:1.6;color:#e2e8f0"></div>
   </div>
 </div></div><div id="cloud" class="card" style="display:none"><h2>☁️ 1画面マルチスロット並列クラウド解析</h2>
 <div id="global_mon" style="background:#102538;border:1px solid #3a86ff;border-radius:8px;padding:7px 10px;margin-bottom:8px;font-size:12px;color:#90e0ef;display:flex;justify-content:space-between;align-items:center"><span id="g_stat">📡 サーバー稼働状況: 確認中...</span><button type="button" onclick="checkGlobal()" style="width:auto;padding:3px 8px;margin:0;font-size:11px;background:#264653">更新</button></div>
@@ -51,25 +47,25 @@ button.primary{background:#e63946;border:none;font-weight:bold;cursor:pointer;pa
 <label class="chk"><input type="checkbox" id="force_run" onchange="calc()"> 既存データを無視して強制再計算する</label>
 <label>GitHubトークン</label><div class="tok-box"><input id="c_tok" type="password" placeholder="ghp_..."><button type="button" class="eye" onclick="eye()">👁️</button></div>
 <button id="add_btn" class="primary" onclick="launchSlot()" style="margin-top:6px">➕ 並列スロットを追加して解析スタート</button>
-<div style="font-size:11px;color:#aaa;margin-top:8px">※ 複数スロット同時実行OK。ページ更新・離脱時は自動で途中保存して安全終了します。</div>
+<div style="font-size:11px;color:#aaa;margin-top:8px">※ ページ更新・離脱時は実行中のジョブを自動で途中保存して安全終了します。</div>
 <div id="slots_area"></div>
 </div></div></div>
 <div id="sim_modal" class="modal"><div class="m-inner">
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b id="m_title" style="color:#4cc9f0">⚔ 60fps戦闘リプレイ</b><button type="button" onclick="closeSim()" style="width:auto;padding:4px 10px;margin:0;background:#444">✕ 閉じる</button></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b id="m_title" style="color:#4cc9f0">⚔ 2Dトップビュー物理リプレイ</b><button type="button" onclick="closeSim()" style="width:auto;padding:4px 10px;margin:0;background:#444">✕ 閉じる</button></div>
   <div id="m_info" style="font-size:12px;color:#ccc;margin-bottom:6px"></div>
   <div class="row3" style="margin-bottom:6px">
     <div><label>相手回転</label><select id="m_osp" onchange="replaySim()"><option value="1">左回転</option><option value="-1">右回転</option></select></div>
     <div><label>相手強さ</label><select id="m_opw" onchange="replaySim()"><option value="0.2">0.2</option><option value="0.6">0.6</option><option value="1" selected>1.0</option></select></div>
     <div><label>相手角度</label><select id="m_oang" onchange="replaySim()"><option value="-120">-120°</option><option value="-60">-60°</option><option value="0" selected>0°</option><option value="60">60°</option><option value="120">120°</option></select></div>
   </div>
-  <iframe id="sim_frame" style="width:100%;height:340px;border:1px solid #333;border-radius:8px;background:#000"></iframe>
+  <canvas id="sim_cv" width="320" height="320" style="display:block;margin:0 auto;background:#09101a;border-radius:50%;border:2px solid #3a86ff"></canvas>
+  <div id="m_stat" style="text-align:center;font-size:13px;font-weight:bold;color:#ffd166;margin-top:8px"></div>
 </div></div><script>
-let DB=[], sortDir='hi', curSim=null, curMatch=null;
+let DB=[], sortDir='hi', curSim=null, simAnim=null;
 const FM={gothic:'ゴシック',mincho:'明朝体',pop:'POP体',gyosho:'行書体'};
 const RFM={'ゴシック':'gothic','明朝体':'mincho','POP体':'pop','POP':'pop','行書体':'gyosho'};
 const GAME_BASE="".concat("https://","tsukuruum",".pages.dev/games/moji-blade/");
 document.getElementById('c_tok').value=localStorage.getItem('gh_tok')||'';
-document.getElementById('gem_key').value=localStorage.getItem('gem_key')||'';
 document.querySelectorAll('.one-ch').forEach(el=>{
   let comp=false;
   el.addEventListener('compositionstart',()=>comp=true);
@@ -97,61 +93,69 @@ function render(){
   hits.forEach(x=>(x.hands||[]).forEach(h=>{if(rot==='ALL'||h.sp===rot)flat.push({...h,my:x.my,opp_char:x.opp_char,opp_font:x.opp_font});}));
   flat.sort((a,b)=>sortDir==='hi'?(b.w-a.w||a.l-b.l):(a.w-b.w||b.l-a.l));
   el.innerHTML=flat.map((h,idx)=>`<div class="h-item"><div><b>${idx+1}.</b> ${h.sp} 強${h.pw} 角${h.ang}° <span style="color:#aaa;font-size:11px">(vs ${h.opp_char}・${h.opp_font})</span></div><div style="display:flex;align-items:center;gap:8px"><b style="color:${h.w>=55?'#4cc9f0':(h.w<=35?'#f72585':'#ffd166')}">${h.w}%</b><button type="button" class="det-btn" onclick='openSim(${JSON.stringify(h)})'>詳しく</button></div></div>`).join('')||'<div style="padding:14px;color:#888;text-align:center">該当データなし</div>';
-  if(flat.length){ana.style.display='block';curMatch={hits,flat};drawBoard(flat);}else{ana.style.display='none';}
+  if(flat.length){ana.style.display='block';drawBoard(flat);}else{ana.style.display='none';}
 }
 function drawBoard(flat){
   const svg=document.getElementById('board_svg');
-  let g='<circle cx="0" cy="0" r="92" fill="none" stroke="#334155" stroke-width="1"/><circle cx="0" cy="0" r="55" fill="none" stroke="#334155" stroke-dasharray="3,3"/><line x1="-92" y1="0" x2="92" y2="0" stroke="#1e293b"/><line x1="0" y1="-92" x2="0" y2="92" stroke="#1e293b"/>';
-  flat.forEach(h=>{
-    const rad=(h.ang-90)*Math.PI/180, r=h.pw===0?0:(20+h.pw*65);
-    const x=(Math.cos(rad)*r).toFixed(1), y=(Math.sin(rad)*r).toFixed(1);
+  let g='<circle cx="0" cy="0" r="96" fill="none" stroke="#334155" stroke-width="1.5"/><circle cx="0" cy="0" r="55" fill="none" stroke="#1e293b" stroke-dasharray="3,3"/>';
+  g+='<circle cx="0" cy="-76" r="10" fill="#e63946"/><text x="0" y="-73" fill="#fff" font-size="9" font-weight="bold" text-anchor="middle">敵</text>';
+  g+='<circle cx="0" cy="68" r="10" fill="#3a86ff"/><text x="0" y="71" fill="#fff" font-size="9" font-weight="bold" text-anchor="middle">自</text>';
+  const byAng=new Map();
+  flat.forEach(h=>{if(h.pw>0){const cur=byAng.get(h.ang);if(!cur||h.w>cur.w)byAng.set(h.ang,h);}});
+  byAng.forEach((h,ang)=>{
+    const rad=(ang-90)*Math.PI/180, len=35+h.pw*42;
+    const x2=(Math.cos(rad)*len).toFixed(1), y2=(68+Math.sin(rad)*len).toFixed(1);
+    const tx=(Math.cos(rad)*(len+16)).toFixed(1), ty=(68+Math.sin(rad)*(len+16)).toFixed(1);
     const col=h.w>=65?'#4cc9f0':(h.w>=45?'#ffd166':'#f72585');
-    g+=`<circle cx="${x}" cy="${y}" r="5" fill="${col}" fill-opacity="0.85"/>`;
+    g+=`<line x1="0" y1="68" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="2.5" stroke-linecap="round"/><circle cx="${x2}" cy="${y2}" r="3.5" fill="${col}"/>`;
+    g+=`<text x="${tx}" y="${ty}" fill="${col}" font-size="9" font-weight="bold" text-anchor="middle">${ang}°:${Math.round(h.w)}%</text>`;
   });
-  svg.innerHTML=g+'<text x="0" y="-80" fill="#94a3b8" font-size="9" text-anchor="middle">前方0°</text>';
-  const sorted=[...flat].sort((a,b)=>b.w-a.w);
-  const best=sorted[0], worst=sorted[sorted.length-1];
+  svg.innerHTML=g;
+  const sorted=[...flat].sort((a,b)=>b.w-a.w), best=sorted[0], worst=sorted[sorted.length-1];
   const avg=(flat.reduce((s,x)=>s+x.w,0)/flat.length).toFixed(1);
-  const lAvg=flat.filter(x=>x.sp==='左回転'), rAvg=flat.filter(x=>x.sp==='右回転');
-  const lw=lAvg.length?(lAvg.reduce((s,x)=>s+x.w,0)/lAvg.length).toFixed(1):'-';
-  const rw=rAvg.length?(rAvg.reduce((s,x)=>s+x.w,0)/rAvg.length).toFixed(1):'-';
-  document.getElementById('auto_comment').innerHTML=`<b>【解説員AI 自動要点レポート】</b><br>・平均勝率: <b>${avg}%</b>（左回転平均 ${lw}% ／ 右回転平均 ${rw}%）<br>・<span style="color:#4cc9f0"><b>有利ポジ（最善）</b></span>: <b>${best.sp}・強さ${best.pw}・角度${best.ang}°</b>（勝率 <b>${best.w}%</b> / 対左${best.vl}%・対右${best.vr}%）<br>・<span style="color:#f72585"><b>不利ポジ（悪手）</b></span>: <b>${worst.sp}・強さ${worst.pw}・角度${worst.ang}°</b>（勝率 <b>${worst.w}%</b>）`;
+  const lH=flat.filter(x=>x.sp==='左回転'), rH=flat.filter(x=>x.sp==='右回転');
+  const lw=lH.length?(lH.reduce((s,x)=>s+x.w,0)/lH.length).toFixed(1):'-', rw=rH.length?(rH.reduce((s,x)=>s+x.w,0)/rH.length).toFixed(1):'-';
+  const judge=avg>=60?'🔥 明確な有利マッチ（強気に攻められる）':(avg>=45?'⚖️ 互角の勝負（角度と回転の読み合い）':'🛡️ 不利マッチ（悪手を避けてカウンター狙い）');
+  document.getElementById('auto_comment').innerHTML=`<b>【解説員AI 戦略レポート】</b><br>・<b>相性判定</b>: ${judge}（平均勝率 <b>${avg}%</b>）<br>・<b>回転の優劣</b>: 左回転平均 <b>${lw}%</b> ／ 右回転平均 <b>${rw}%</b><br>・<span style="color:#4cc9f0"><b>有利ポジ（最善定跡）</b></span>: <b>${best.sp}・強さ${best.pw}・角度${best.ang}°</b>（勝率 <b>${best.w}%</b>｜対左${best.vl}% / 対右${best.vr}%）<br>・<span style="color:#f72585"><b>不利ポジ（封印すべき悪手）</b></span>: <b>${worst.sp}・強さ${worst.pw}・角度${worst.ang}°</b>（勝率 <b>${worst.w}%</b>）`;
 }
-async function askGemini(){
-  const key=document.getElementById('gem_key').value.trim(),out=document.getElementById('gem_out');
-  if(!key){out.textContent='⚠️ 上の欄にGemini APIキー (AIza...) を入力してください';return;}
-  localStorage.setItem('gem_key',key);out.textContent='🎙️ Gemini解説員が盤面を読み解いています...';
-  const top5=curMatch.flat.slice(0,5).map(h=>`${h.sp}/強${h.pw}/角${h.ang}°:勝率${h.w}%(対左${h.vl}%,対右${h.vr}%)`).join(', ');
-  const bot3=[...curMatch.flat].sort((a,b)=>a.w-b.w).slice(0,3).map(h=>`${h.sp}/強${h.pw}/角${h.ang}°:勝率${h.w}%`).join(', ');
-  const prompt=`あなたは『文字ブレード』のプロ将棋解説員風AIです。以下の統計データから、有利ポジ・不利ポジ・立ち回りの要点を180文字以内で分かりやすく解説してください。上位手:[${top5}] 下位手:[${bot3}]`;
+function openSim(h){curSim=h;document.getElementById('sim_modal').style.display='block';document.getElementById('m_title').textContent=`⚔ ${h.my} vs ${h.opp_char}（${h.opp_font}）`;document.getElementById('m_info').textContent=`自分: ${h.sp} / 強さ${h.pw} / 角度${h.ang}° （統計勝率 ${h.w}%）`;replaySim();}
+function closeSim(){document.getElementById('sim_modal').style.display='none';if(simAnim)cancelAnimationFrame(simAnim);}
+async function replaySim(){
+  if(!curSim)return;if(simAnim)cancelAnimationFrame(simAnim);
+  const cv=document.getElementById('sim_cv'),ctx=cv.getContext('2d'),stEl=document.getElementById('m_stat');
+  stEl.textContent='⏳ 60fps物理エンジン読込中...';
+  const mc=Array.from(curSim.my)[0]||'文',mf=RFM[['ゴシック','明朝体','POP体','POP','行書体'].find(f=>curSim.my.includes(f))||'ゴシック']||'gothic';
+  const oc=curSim.opp_char,of=RFM[curSim.opp_font]||'gothic';
+  const s1=curSim.sp==='左回転'?1:-1,p1=curSim.pw,a1=curSim.ang;
+  const s2=+document.getElementById('m_osp').value,p2=+document.getElementById('m_opw').value,a2=+document.getElementById('m_oang').value;
   try{
-    const r=await fetch(`"".concat("https://","generativelanguage","about:sanitized",key)`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt}]}]})});
-    const d=await r.json();out.textContent='🎙️ '+(((d.candidates||[])[0]||{}).content?.parts?.[0]?.text||'応答取得エラー');
-  }catch(e){out.textContent='❌ 通信エラー: '+e;}
+    const [{GlyphLibrary},{Battle,initPhysics,canonicalRankedActions},{CONFIG}]=await Promise.all([import(GAME_BASE+'glyph.js?v=1.1.9'),import(GAME_BASE+'physics.js'),import(GAME_BASE+'config.js')]);
+    await initPhysics();const [m,o]=await Promise.all([GlyphLibrary.load(mf),GlyphLibrary.load(of)]);
+    const b=new Battle([m.get(mc,'mixed'),o.get(oc,'mixed')],undefined,{stageId:'standard',timeLimit:45,topSize:1,faceOpponent:true});
+    b.faceOpponent();b.launchPair(canonicalRankedActions([{angle:a1*Math.PI/180,power:p1,spinDirection:s1},{angle:a2*Math.PI/180,power:p2,spinDirection:s2}]));
+    let tr1=[],tr2=[],st=0;const R=CONFIG.arenaRadius||5;
+    function step(){
+      if(!b.result&&st<2700){
+        b.advance(1/60);st++;b.events.splice(0);
+        const t1=b.tops[0].body.translation(),t2=b.tops[1].body.translation();
+        const x1=160+(t1.x/R)*145,y1=160+(t1.z/R)*145,x2=160+(t2.x/R)*145,y2=160+(t2.z/R)*145;
+        tr1.push([x1,y1]);if(tr1.length>35)tr1.shift();tr2.push([x2,y2]);if(tr2.length>35)tr2.shift();
+        ctx.clearRect(0,0,320,320);
+        ctx.strokeStyle='#1e293b';ctx.beginPath();ctx.arc(160,160,145,0,Math.PI*2);ctx.stroke();
+        ctx.strokeStyle='rgba(76,201,240,0.4)';ctx.lineWidth=2;ctx.beginPath();tr1.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
+        ctx.strokeStyle='rgba(230,57,70,0.4)';ctx.beginPath();tr2.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
+        ctx.fillStyle='#3a86ff';ctx.beginPath();ctx.arc(x1,y1,14,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillText(mc,x1,y1+5);
+        ctx.fillStyle='#e63946';ctx.beginPath();ctx.arc(x2,y2,14,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(oc,x2,y2+5);
+        stEl.textContent=`⏱ ${(st/60).toFixed(1)}秒 経過`;simAnim=requestAnimationFrame(step);
+      }else{
+        const w=b.result?b.result.winner:null;b.dispose();
+        stEl.textContent=w===0?`🏆 自分の勝利！（${b.result.reason||'決着'}）`:(w===1?`💀 相手の勝利（${b.result.reason||'決着'}）`:'⚖️ 引き分け（時間切れ）');
+      }
+    }
+    step();
+  }catch(e){stEl.textContent='⚠️ リプレイ読込エラー: '+e.message;}
 }
-function openSim(h){
-  curSim=h;document.getElementById('sim_modal').style.display='block';
-  document.getElementById('m_title').textContent=`⚔ ${h.my} vs ${h.opp_char}（${h.opp_font}）`;
-  document.getElementById('m_info').textContent=`自分: ${h.sp} / 強さ${h.pw} / 角度${h.ang}° （統計勝率 ${h.w}%）`;
-  replaySim();
-}
-function closeSim(){document.getElementById('sim_modal').style.display='none';document.getElementById('sim_frame').srcdoc='';}
-function replaySim(){
-  if(!curSim)return;
-  const mc=Array.from(curSim.my)[0]||'文', mf=RFM[['ゴシック','明朝体','POP体','POP','行書体'].find(f=>curSim.my.includes(f))||'ゴシック']||'gothic';
-  const oc=curSim.opp_char, of=RFM[curSim.opp_font]||'gothic';
-  const s1=curSim.sp==='左回転'?1:-1, p1=curSim.pw, a1=curSim.ang;
-  const s2=+document.getElementById('m_osp').value, p2=+document.getElementById('m_opw').value, a2=+document.getElementById('m_oang').value;
-  const src=`<!DOCTYPE html><html><body style="margin:0;background:#000;overflow:hidden"><script type="module">
-  import{GlyphLibrary}from"${GAME_BASE}glyph.js?v=1.1.9";import{Battle,initPhysics,canonicalRankedActions}from"${GAME_BASE}physics.js";
-  await initPhysics();const m=await GlyphLibrary.load("${mf}"),o=await GlyphLibrary.load("${of}");
-  const b=new Battle([m.get(${JSON.stringify(mc)},'mixed'),o.get(${JSON.stringify(oc)},'mixed')],document.body,{stageId:'standard',timeLimit:45,topSize:1,faceOpponent:true});
-  b.faceOpponent();b.launchPair(canonicalRankedActions([{angle:${a1}*Math.PI/180,power:${p1},spinDirection:${s1}},{angle:${a2}*Math.PI/180,power:${p2},spinDirection:${s2}}]));
-  function loop(){if(!b.result){b.advance(1/60);requestAnimationFrame(loop);}}loop();
-  <\/script></body></html>`;
-  document.getElementById('sim_frame').srcdoc=src;
-}
-let SLOTS={};
+let SLOTS={}, emaSpd=+(localStorage.getItem('ema_spd')||3.8);
 function pre(d,l,z){['my_','opp_'].forEach(p=>{document.getElementById(p+'deg').value=d;document.getElementById(p+'lv').value=l;document.getElementById(p+'zero').checked=z;document.getElementById(p+'spin').value='both';});calc();}
 function getCombos(deg,lv,zero,spin){
   const cnt=Math.max(1,Math.round(360/deg)),angs=[...new Set(Array.from({length:cnt},(_,k)=>((Math.round(-180+k*(360/cnt))+359)%360-179)))];
@@ -169,60 +173,75 @@ function calc(){
   let todo=c1;
   if(ex&&!fc&&ex.hands){const dm=new Map(ex.hands.map(h=>[`${h.sp}_${(+h.pw).toFixed(2)}_${+h.ang}`,+h.n]));todo=p1.filter(a=>!(dm.get(`${a.sp}_${a.pw.toFixed(2)}_${a.ang}`)>=c2)).length;}
   const runTot=todo*c2,skipTot=tot-runTot;
-  document.getElementById('est_box').innerHTML=`自分 <b>${c1}通り</b> × 相手 <b>${c2}通り</b> ＝ 全 <b>${tot.toLocaleString()}試合</b>`+(skipTot>0?`<br><span style="color:#4cc9f0">⚡ 既存 ${skipTot.toLocaleString()}試合スキップ → 正味 <b>${runTot.toLocaleString()}試合</b></span>`:'');
+  const estSec=runTot>0?Math.round(52+runTot/emaSpd):0;
+  document.getElementById('est_box').innerHTML=`自分 <b>${c1}通り</b> × 相手 <b>${c2}通り</b> ＝ 全 <b>${tot.toLocaleString()}試合</b>`+(skipTot>0?`<br><span style="color:#4cc9f0">⚡ 既存 ${skipTot.toLocaleString()}試合スキップ → 正味 <b>${runTot.toLocaleString()}試合</b></span>`:'')+(runTot>0?`<br>⏱ EMA予想時間: 約<b>${fmt(estSec)}</b> (速度学習値: ${emaSpd.toFixed(1)}戦/秒)`:'');
   return runTot;
 }
-function fmt(s){if(s==null||isNaN(s))return'計測中...';const m=Math.floor(s/60),sc=Math.round(s%60);return(m>0?m+'分':'')+String(sc).padStart(2,'0')+'秒';}
+function fmt(s){const m=Math.floor(s/60),sc=Math.max(0,Math.round(s%60));return(m>0?m+'分':'')+String(sc).padStart(2,'0')+'秒';}
 async function checkGlobal(){
   const tok=document.getElementById('c_tok').value.trim(),el=document.getElementById('g_stat');
   if(!tok){el.textContent='📡 トークン入力で全体稼働状況を表示';return;}
   try{
-    const r=await fetch('https://api.github.com/repos/harukiwakatsuki-maker/Mojiblade-db/actions/runs?per_page=30&t='+Date.now(),{headers:{'Authorization':'token '+tok,'Accept':'application/vnd.github.v3+json'}});
+    const r=await fetch('https://api.github.com/repos/harukiwakatsuki-maker/Mojiblade-db/actions/workflows/analyze.yml/runs?per_page=30&t='+Date.now(),{headers:{'Authorization':'token '+tok,'Accept':'application/vnd.github.v3+json'}});
     const runs=(await r.json()).workflow_runs||[];
     el.innerHTML=`🔥 全体稼働中: <b>実行中 ${runs.filter(x=>x.status==='in_progress').length}台</b> ／ 待機中 ${runs.filter(x=>x.status==='queued').length}台`;
   }catch(e){}
 }
-async function sendStopFlag(jid,tok,keep=false){
-  if(!jid||!tok)return;
-  const u='https://api.github.com/repos/harukiwakatsuki-maker/Mojiblade-db/contents/stop/'+jid+'.flag';
-  fetch(u,{method:'PUT',keepalive:keep,headers:{'Authorization':'token '+tok,'Accept':'application/vnd.github.v3+json'},body:JSON.stringify({message:'stop '+jid,content:btoa('1')})}).catch(()=>{});
+function cancelRunApi(runId,tok,keep=false){
+  if(!runId||!tok)return;
+  fetch('https://api.github.com/repos/harukiwakatsuki-maker/Mojiblade-db/actions/runs/'+runId+'/cancel',{method:'POST',keepalive:keep,headers:{'Authorization':'token '+tok,'Accept':'application/vnd.github.v3+json'}}).catch(()=>{});
 }
-function saveActiveJobs(){localStorage.setItem('active_jids',JSON.stringify(Object.keys(SLOTS).filter(k=>!SLOTS[k].finished)));}
-window.addEventListener('pagehide',()=>{const tok=localStorage.getItem('gh_tok');Object.keys(SLOTS).forEach(jid=>{if(!SLOTS[jid].finished)sendStopFlag(jid,tok,true);});});
+function saveActiveRuns(){localStorage.setItem('active_runs',JSON.stringify(Object.values(SLOTS).filter(s=>!s.finished&&s.runId).map(s=>s.runId)));}
+window.addEventListener('pagehide',()=>{const tok=localStorage.getItem('gh_tok');Object.values(SLOTS).forEach(s=>{if(!s.finished&&s.runId)cancelRunApi(s.runId,tok,true);});});
 async function launchSlot(){
   const tok=document.getElementById('c_tok').value.trim(),mc=Array.from(document.getElementById('my_c').value.trim())[0]||'',oc=Array.from(document.getElementById('opp_c').value.trim())[0]||'';
   if(!tok||!mc||!oc){alert('トークンと自分・相手の1文字を入力してください');return;}
   const runTot=calc();if(runTot===0){alert('この条件はすべて解析済みです（強制再計算チェックで実行可）');return;}
   localStorage.setItem('gh_tok',tok);
-  const jid='job_'+Date.now()+'_'+Math.random().toString(36).slice(2,6);
+  const pre=await fetch('https://api.github.com/repos/harukiwakatsuki-maker/Mojiblade-db/actions/workflows/analyze.yml/runs?per_page=10&t='+Date.now(),{headers:{'Authorization':'token '+tok,'Accept':'application/vnd.github.v3+json'}});
+  const knownIds=new Set(((await pre.json()).workflow_runs||[]).map(x=>x.id));
+  const jid='slot_'+Date.now()+'_'+Math.random().toString(36).slice(2,5);
   const mf=document.getElementById('my_f').value,of=document.getElementById('opp_f').value;
   const cfg={job_id:jid,my_c:mc,my_f:mf,my_spin:document.getElementById('my_spin').value,my_lv:+document.getElementById('my_lv').value,my_zero:document.getElementById('my_zero').checked,my_deg:+document.getElementById('my_deg').value,opp_c:oc,opp_f:of,opp_spin:document.getElementById('opp_spin').value,opp_lv:+document.getElementById('opp_lv').value,opp_zero:document.getElementById('opp_zero').checked,opp_deg:+document.getElementById('opp_deg').value,force:document.getElementById('force_run').checked};
   const card=document.createElement('div');card.className='slot';card.id='card_'+jid;
   card.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b>⚔ ${mc}(${FM[mf]}) vs ${oc}(${FM[of]})</b><button type="button" id="stp_${jid}" onclick="stopSlot('${jid}')" style="width:auto;padding:4px 8px;margin:0;background:#d90429;font-size:11px">⏹ 途中保存して終了</button></div><div id="txt_${jid}" style="color:#90e0ef;margin-top:4px">🚀 サーバー起動指令を送信中...</div><div class="bar-bg"><div id="bar_${jid}" class="bar-fill"></div></div>`;
   document.getElementById('slots_area').prepend(card);
-  SLOTS[jid]={id:jid,tok,total:runTot,lastDone:0,lastTs:0,emaSpd:null,finished:false};saveActiveJobs();
+  const estTotalSec=Math.round(52+runTot/emaSpd);
+  SLOTS[jid]={id:jid,tok,total:runTot,runId:null,startAt:Date.now(),execStart:0,estSec:estTotalSec,finished:false};
   const r=await fetch('https://api.github.com/repos/harukiwakatsuki-maker/Mojiblade-db/actions/workflows/analyze.yml/dispatches',{method:'POST',headers:{'Authorization':'token '+tok,'Accept':'application/vnd.github.v3+json'},body:JSON.stringify({ref:'main',inputs:{config:JSON.stringify(cfg)}})});
-  if(r.status!==204){document.getElementById('txt_'+jid).textContent='❌ 発射エラー: '+r.status;SLOTS[jid].finished=true;saveActiveJobs();return;}
-  document.getElementById('txt_'+jid).textContent=`⏳ サーバー起動待機中... (全${runTot}試合)`;
-  const iv=setInterval(async()=>{
-    const st=SLOTS[jid];if(!st||st.finished){clearInterval(iv);return;}
+  if(r.status!==204){document.getElementById('txt_'+jid).textContent='❌ 発射エラー: '+r.status;SLOTS[jid].finished=true;return;}
+  const tmIv=setInterval(()=>{
+    const st=SLOTS[jid];if(!st||st.finished){clearInterval(tmIv);return;}
+    const elap=Math.floor((Date.now()-st.startAt)/1000),rem=Math.max(0,st.estSec-elap);
+    const pct=Math.min(94,Math.round(elap/Math.max(1,st.estSec)*90));
+    document.getElementById('bar_'+jid).style.width=pct+'%';
+    document.getElementById('txt_'+jid).innerHTML=`${st.runId?'⚙️ 60fps演算中':'⏳ 起動待機中'} ｜ 経過: <b>${fmt(elap)}</b> ／ 残り目安: <b>${rem>0?'約'+fmt(rem):'まもなく完了'}</b> (${runTot}戦)`;
+  },1000);
+  const plIv=setInterval(async()=>{
+    const st=SLOTS[jid];if(!st||st.finished){clearInterval(plIv);return;}
     try{
-      const sr=await fetch('https://api.github.com/repos/harukiwakatsuki-maker/Mojiblade-db/contents/status/'+jid+'.json?t='+Date.now(),{headers:{'Authorization':'token '+tok,'Accept':'application/vnd.github.v3+json'}});
-      if(sr.status===200){
-        const info=JSON.parse(atob((await sr.json()).content));
-        const now=Date.now()/1000, done=info.done||0, tot=info.total||st.total;
-        if(st.lastTs>0&&done>st.lastDone){const spd=(done-st.lastDone)/Math.max(1,now-st.lastTs);st.emaSpd=st.emaSpd==null?spd:(0.3*spd+0.7*st.emaSpd);}
-        st.lastDone=done;st.lastTs=now;
-        const pct=tot?Math.min(99,Math.round(done/tot*100)):100;
-        const rem=st.emaSpd?Math.round((tot-done)/st.emaSpd):null;
-        document.getElementById('bar_'+jid).style.width=pct+'%';
-        document.getElementById('txt_'+jid).innerHTML=`⚙️ 演算中: <b>${done}/${tot}戦</b> (${pct}%) ｜ 速度: ${st.emaSpd?st.emaSpd.toFixed(1)+'戦/秒':'計測中'} ｜ 残り: <b>${fmt(rem)}</b>`;
-      }else if(sr.status===404&&st.lastDone>0){
-        st.finished=true;saveActiveJobs();clearInterval(iv);
-        document.getElementById('bar_'+jid).style.width='100%';
-        document.getElementById('stp_'+jid).style.display='none';
-        document.getElementById('txt_'+jid).innerHTML='🎉 <b>保存完了！</b>（数十秒後にDB自動反映）';
-        setTimeout(loadDB,15000);setTimeout(loadDB,35000);
+      const sr=await fetch('https://api.github.com/repos/harukiwakatsuki-maker/Mojiblade-db/actions/workflows/analyze.yml/runs?per_page=15&t='+Date.now(),{headers:{'Authorization':'token '+tok,'Accept':'application/vnd.github.v3+json'}});
+      const runs=(await sr.json()).workflow_runs||[];
+      if(!st.runId){
+        const taken=new Set(Object.values(SLOTS).map(x=>x.runId).filter(Boolean));
+        const found=runs.find(x=>!knownIds.has(x.id)&&!taken.has(x.id));
+        if(found){st.runId=found.id;saveActiveRuns();}
+      }
+      if(st.runId){
+        const cur=runs.find(x=>x.id===st.runId);
+        if(cur&&cur.status==='in_progress'&&!st.execStart)st.execStart=Date.now();
+        if(cur&&cur.status==='completed'){
+          st.finished=true;saveActiveRuns();clearInterval(plIv);clearInterval(tmIv);
+          document.getElementById('bar_'+jid).style.width='100%';
+          document.getElementById('stp_'+jid).style.display='none';
+          if(cur.conclusion==='success'&&st.execStart){
+            const execSec=Math.max(5,(Date.now()-st.execStart)/1000-22);
+            const curSpd=st.total/execSec;
+            if(curSpd>0.3&&curSpd<30){emaSpd=+(0.3*curSpd+0.7*emaSpd).toFixed(2);localStorage.setItem('ema_spd',emaSpd);}
+          }
+          document.getElementById('txt_'+jid).innerHTML=cur.conclusion==='cancelled'?'🛑 <b>途中保存して終了しました！</b>（約30秒後にDB反映）':'🎉 <b>解析＆保存完了！</b>（約30秒後にDB自動反映）';
+          setTimeout(loadDB,20000);setTimeout(loadDB,45000);
+        }
       }
     }catch(e){}
   },6000);
@@ -230,11 +249,11 @@ async function launchSlot(){
 function stopSlot(jid){
   const st=SLOTS[jid];if(!st)return;
   document.getElementById('stp_'+jid).disabled=true;
-  document.getElementById('txt_'+jid).innerHTML='⏳ <b>途中保存して終了指令を送信中...</b>（現在のバッチ完了後に保存されます）';
-  sendStopFlag(jid,st.tok,false);
+  document.getElementById('txt_'+jid).innerHTML='⏳ <b>途中保存して終了指令を送信中...</b>（現在の8戦バッチ完了後に保存されます）';
+  if(st.runId)cancelRunApi(st.runId,st.tok,false);
 }
 (function recoverZombies(){
-  const tok=localStorage.getItem('gh_tok'),prev=JSON.parse(localStorage.getItem('active_jids')||'[]');
-  if(tok&&prev.length){prev.forEach(jid=>sendStopFlag(jid,tok,false));localStorage.removeItem('active_jids');}
+  const tok=localStorage.getItem('gh_tok'),prev=JSON.parse(localStorage.getItem('active_runs')||'[]');
+  if(tok&&prev.length){prev.forEach(id=>cancelRunApi(id,tok,false));localStorage.removeItem('active_runs');}
 })();
 setInterval(checkGlobal,12000);loadDB();checkGlobal();</script></body></html>
