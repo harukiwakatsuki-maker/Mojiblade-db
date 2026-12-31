@@ -1,4 +1,4 @@
-import asyncio, json, os, sys, pandas as pd
+import asyncio, json, os, sys, subprocess, pandas as pd
 from playwright.async_api import async_playwright
 
 GAME_URL = 'https://' + 'tsukuruum.pages.dev' + '/games/moji-blade/'
@@ -41,11 +41,8 @@ async def main():
         p1_todo.append(a)
 
     tasks = [(a, b) for a in p1_todo for b in p2_c]
-    total_all = len(p1_c) * len(p2_c)
-    print(f'Total requested: {total_all} | Skipped existing: {total_all - len(tasks)} | To run: {len(tasks)}')
-
     if not tasks:
-        print('100% skipped! Nothing new to compute.')
+        print('100% skipped!')
         return
 
     logs = []
@@ -61,7 +58,10 @@ async def main():
             logs.extend(res)
         await br.close()
 
-    def merge_summary(raw_logs, mc, ml, oc, ol, flip=False):
+    subprocess.run(['git', 'pull', '--rebase', '--autostash'], check=False)
+    latest_db = json.load(open('db.json', encoding='utf-8')) if os.path.exists('db.json') else []
+
+    def merge_summary(cur_db, raw_logs, mc, ml, oc, ol, flip=False):
         rows = []
         for x in raw_logs:
             s1, p1, a1 = (x['s2'], x['p2'], x['a2']) if flip else (x['s1'], x['p1'], x['a1'])
@@ -76,7 +76,7 @@ async def main():
             vr = round(g[g['sp2']=='右回転']['w'].mean()*100,1) if len(g[g['sp2']=='右回転']) else 0
             new_hands[(sp, round(float(pw),2), int(ang))] = {'sp':sp,'pw':round(float(pw),2),'ang':int(ang),'n':int(len(g)),'w':round(g['w'].mean()*100,1),'l':round(g['l'].mean()*100,1),'d':round(g['d'].mean()*100,1),'vl':vl,'vr':vr}
         m_key = f'{mc}（{ml}）'
-        prev = next((d for d in db if norm_my(d.get('my'))==norm_my(m_key) and d.get('opp_char')==oc and d.get('opp_font')==ol), None)
+        prev = next((d for d in cur_db if norm_my(d.get('my'))==norm_my(m_key) and d.get('opp_char')==oc and d.get('opp_font')==ol), None)
         merged = {}
         if prev and not force:
             for h in prev.get('hands', []):
@@ -86,10 +86,10 @@ async def main():
         tot_n = sum(h['n'] for h in h_list)
         return {'my':m_key,'opp_char':oc,'opp_font':ol,'total':tot_n,'hands':h_list}
 
-    fwd = merge_summary(logs, my_c, my_lbl, opp_c, opp_lbl, False)
-    db = [d for d in db if not (norm_my(d.get('my'))==norm_my(fwd['my']) and d.get('opp_char')==opp_c and d.get('opp_font')==opp_lbl)] + [fwd]
+    fwd = merge_summary(latest_db, logs, my_c, my_lbl, opp_c, opp_lbl, False)
+    latest_db = [d for d in latest_db if not (norm_my(d.get('my'))==norm_my(fwd['my']) and d.get('opp_char')==opp_c and d.get('opp_font')==opp_lbl)] + [fwd]
     if not (my_c==opp_c and my_f==opp_f):
-        rev = merge_summary(logs, opp_c, opp_lbl, my_c, my_lbl, True)
-        db = [d for d in db if not (norm_my(d.get('my'))==norm_my(rev['my']) and d.get('opp_char')==my_c and d.get('opp_font')==my_lbl)] + [rev]
-    json.dump(db, open('db.json','w',encoding='utf-8'), ensure_ascii=False)
+        rev = merge_summary(latest_db, logs, opp_c, opp_lbl, my_c, my_lbl, True)
+        latest_db = [d for d in latest_db if not (norm_my(d.get('my'))==norm_my(rev['my']) and d.get('opp_char')==my_c and d.get('opp_font')==my_lbl)] + [rev]
+    json.dump(latest_db, open('db.json','w',encoding='utf-8'), ensure_ascii=False)
 asyncio.run(main())
