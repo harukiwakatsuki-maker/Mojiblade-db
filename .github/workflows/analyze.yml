@@ -1,0 +1,27 @@
+name: MojiBlade Cloud Sim
+on:
+  workflow_dispatch:
+    inputs:
+      my_char: { required: true, default: '}' }
+      my_font: { required: true, default: 'mincho' }
+      opp_char: { required: true, default: '〇' }
+      opp_font: { required: true, default: 'pop' }
+      deg: { required: true, default: '60' }
+      lv: { required: true, default: '3' }
+permissions:
+  contents: write
+jobs:
+  sim:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: pip install playwright pandas && playwright install chromium
+      - run: python sim_worker.py "${{ inputs.my_char }}" "${{ inputs.my_font }}" "${{ inputs.opp_char }}" "${{ inputs.opp_font }}" "${{ inputs.deg }}" "${{ inputs.lv }}"
+      - run: |
+          git config user.name 'MojiBot'
+          git config user.email 'bot@https://github.com'
+          git add db.json
+          git commit -m 'Update DB' || exit 0
+          git push
