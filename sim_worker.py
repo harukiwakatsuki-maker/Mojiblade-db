@@ -3,7 +3,7 @@ from playwright.async_api import async_playwright
 
 GAME_URL = "".join(["https://", "tsukuruum", ".", "pages", ".", "dev", "/games/moji-blade/"])
 ISSUES_API = "".join(["https://", "api", ".", "github", ".", "com", "/repos/harukiwakatsuki-maker/Mojiblade-db/issues"])
-F_MAP = {'gothic':'ゴシック','mincho':'明朝体','pop':'POP体','gyosho':'行書体'}
+F_MAP = {'gothic':'ゴシック','mincho':'明朝体','pop':'POP体','brush':'行書体','gyosho':'行書体'}
 
 def combos(deg, lv, zero, spin):
     cnt = max(1, round(360 / deg))
