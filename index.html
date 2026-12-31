@@ -1,176 +1,83 @@
-<!DOCTYPE html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>文字ブレード 60fps攻略DB & クラウド解析</title>
-<style>
-body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#111;color:#eee;margin:0;padding:14px}
-.wrap{max-width:1120px;margin:0 auto}
-.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px}
-.header h1{font-size:18px;margin:0}
-.tabs{display:flex;gap:8px;margin-bottom:12px}
-.tab{flex:1;padding:10px;text-align:center;background:#222;border-radius:8px;cursor:pointer;font-weight:bold}
-.tab.active{background:#e63946;color:#fff}
-.grid{display:block}
-.card{background:#1e1e1e;padding:14px;border-radius:12px;margin-bottom:14px;border:1px solid #2c2c2c}
-.card h2{font-size:16px;margin:0 0 10px 0;color:#4cc9f0}
-.presets{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:10px}
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>文字ブレード 60fps攻略DB</title><style>
+body{font-family:sans-serif;background:#111;color:#eee;margin:0;padding:14px}.wrap{max-width:1100px;margin:0 auto}
+.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.header h1{font-size:18px;margin:0}
+.tabs{display:flex;gap:8px;margin-bottom:12px}.tab{flex:1;padding:10px;text-align:center;background:#222;border-radius:8px;cursor:pointer;font-weight:bold}.tab.active{background:#e63946}
+.card{background:#1e1e1e;padding:14px;border-radius:12px;margin-bottom:14px;border:1px solid #2c2c2c}.card h2{font-size:16px;margin:0 0 10px 0;color:#4cc9f0}
+.presets,.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:8px}.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .p-btn{background:#2b2d42;border:1px solid #4a4e69;padding:8px 4px;font-size:12px;border-radius:6px;color:#fff;cursor:pointer}
-.sub-box{background:#171717;border:1px solid #333;border-radius:8px;padding:10px;margin-bottom:10px}
-.sub-title{font-size:13px;font-weight:bold;color:#f4a261;margin-bottom:6px}
-.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
-label{font-size:11px;color:#bbb;display:block;margin-top:4px}
-input,select,button{width:100%;padding:9px;margin:4px 0;border-radius:6px;border:1px solid #444;background:#2a2a2a;color:#fff;font-size:15px;box-sizing:border-box}
-.chk-label{display:flex;align-items:center;gap:6px;font-size:13px;color:#ddd;margin:6px 0 2px 0;cursor:pointer}
-.chk-label input{width:18px;height:18px;margin:0}
-button.primary{background:#e63946;border:none;font-weight:bold;cursor:pointer}
-button.primary:disabled{background:#555;cursor:not-allowed}
-.tok-box{position:relative;display:flex;align-items:center}
-.tok-box input{padding-right:42px}
-.eye-btn{position:absolute;right:6px;width:34px;height:34px;padding:0;margin:0;background:transparent;border:none;font-size:18px;cursor:pointer}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-.chip{background:#333;padding:6px 12px;border-radius:16px;font-size:13px;cursor:pointer}
-.match-card{background:#252525;border-radius:8px;padding:12px;margin-bottom:10px;border-left:4px solid #4cc9f0}
-.match-title{font-weight:bold;font-size:14px;margin-bottom:6px;display:flex;justify-content:space-between}
-.hand-row{display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-top:1px solid #333;color:#ddd}
-.win{color:#4cc9f0;font-weight:bold}
-.est-panel{background:#16212e;border:1px solid #2b4c7e;border-radius:8px;padding:9px;margin-bottom:8px;text-align:center;font-size:13px;color:#90e0ef}
-.status-box{margin-top:10px;padding:10px;border-radius:8px;background:#16212e;border:1px solid #2b4c7e;font-size:13px;display:none}
-.bar-bg{width:100%;height:8px;background:#222;border-radius:4px;overflow:hidden;margin-top:6px}
-.bar-fill{height:100%;background:#4cc9f0;width:0%;transition:width 0.5s}
-@media(min-width:768px){.tabs{display:none}.grid{display:grid;grid-template-columns:1.35fr 1fr;gap:16px;align-items:start}.card{display:block !important}}
-</style></head><body>
-<div class="wrap">
-  <div class="header"><h1>⚔ 文字ブレード 60fps攻略DB</h1><button style="width:auto;padding:7px 12px;background:#333;font-size:13px;border:none;border-radius:6px;color:#fff" onclick="loadDB()">🔄 再読込</button></div>
-  <div class="tabs"><div class="tab active" onclick="showTab('db',this)">⚔ 攻略DB検索</div><div class="tab" onclick="showTab('cloud',this)">☁️ クラウド解析</div></div>
-  <div class="grid">
-    <div id="db" class="card">
-      <h2>⚔ 攻略DB検索</h2>
-      <div id="db_stat" style="font-size:12px;color:#aaa;margin-bottom:6px">読み込み中...</div>
-      <div id="chips" class="chips"></div>
-      <div class="row3">
-        <input id="q" placeholder="自分の文字" oninput="render()">
-        <select id="my_font" onchange="render()"><option value="ALL">全書体</option><option value="ゴシック">ゴシック</option><option value="明朝体">明朝体</option><option value="POP">POP体</option><option value="行書体">行書体</option></select>
-        <select id="rot" onchange="render()"><option value="ALL">全回転</option><option value="左回転">自分: 左回転</option><option value="右回転">自分: 右回転</option></select>
-      </div>
-      <div id="list" style="margin-top:10px;max-height:560px;overflow-y:auto"></div>
-    </div>
-    <div id="cloud" class="card" style="display:none">
-      <h2>☁️ 全自動クラウド60fps解析</h2>
-      <div style="font-size:11px;color:#bbb;margin-bottom:4px">⚡ ワンタップ粒度プリセット:</div>
-      <div class="presets">
-        <button type="button" class="p-btn" onclick="applyPreset(90,2,false)">⚡ 高速お試し<br>(90°/2段階)</button>
-        <button type="button" class="p-btn" onclick="applyPreset(60,3,false)">⚖️ 標準バランス<br>(60°/3段階)</button>
-        <button type="button" class="p-btn" onclick="applyPreset(30,4,true)">🔬 ガチ精密解析<br>(30°/4段階+0)</button>
-      </div>
-      <div class="sub-box">
-        <div class="sub-title">🔵 自分の設定（1P）</div>
-        <div class="row2">
-          <div><label>文字 (1文字)</label><input id="my_c" value="文"></div>
-          <div><label>書体</label><select id="my_f"><option value="gothic">ゴシック</option><option value="mincho">明朝体</option><option value="pop">POP体</option><option value="gyosho">行書体</option></select></div>
-        </div>
-        <div class="row3">
-          <div><label>回転方向</label><select id="my_spin" onchange="calcTotal()"><option value="both">左右両方</option><option value="left">左のみ</option><option value="right">右のみ</option></select></div>
-          <div><label>強さ段階</label><select id="my_lv" onchange="calcTotal()"><option value="1">1段階</option><option value="2">2段階</option><option value="3" selected>3段階</option><option value="4">4段階</option><option value="5">5段階</option></select></div>
-          <div><label>角度刻み</label><select id="my_deg" onchange="calcTotal()"><option value="15">15°ごと</option><option value="30">30°ごと</option><option value="45">45°ごと</option><option value="60" selected>60°ごと</option><option value="90">90°ごと</option></select></div>
-        </div>
-        <label class="chk-label"><input type="checkbox" id="my_zero" onchange="calcTotal()"> 「0（その場置き）」を含める</label>
-      </div>
-      <div class="sub-box">
-        <div class="sub-title" style="color:#ff758f">🔴 相手の設定（2P）</div>
-        <div class="row2">
-          <div><label>文字 (1文字)</label><input id="opp_c" value="字"></div>
-          <div><label>書体</label><select id="opp_f"><option value="gothic">ゴシック</option><option value="mincho">明朝体</option><option value="pop">POP体</option><option value="gyosho">行書体</option></select></div>
-        </div>
-        <div class="row3">
-          <div><label>回転方向</label><select id="opp_spin" onchange="calcTotal()"><option value="both">左右両方</option><option value="left">左のみ</option><option value="right">右のみ</option></select></div>
-          <div><label>強さ段階</label><select id="opp_lv" onchange="calcTotal()"><option value="1">1段階</option><option value="2">2段階</option><option value="3" selected>3段階</option><option value="4">4段階</option><option value="5">5段階</option></select></div>
-          <div><label>角度刻み</label><select id="opp_deg" onchange="calcTotal()"><option value="15">15°ごと</option><option value="30">30°ごと</option><option value="45">45°ごと</option><option value="60" selected>60°ごと</option><option value="90">90°ごと</option></select></div>
-        </div>
-        <label class="chk-label"><input type="checkbox" id="opp_zero" onchange="calcTotal()"> 「0（その場置き）」を含める</label>
-      </div>
-      <div id="est_box" class="est-panel"></div>
-      <label>GitHubトークン (目のマークで確認可能)</label>
-      <div class="tok-box"><input id="c_tok" type="password" placeholder="ghp_..."><button type="button" class="eye-btn" onclick="toggleEye()">👁️</button></div>
-      <button id="run_btn" class="primary" onclick="runCloud()" style="margin-top:8px;padding:12px">🚀 この条件でクラウド解析を発射</button>
-      <div id="status_box" class="status-box"><div id="c_msg" style="color:#4cc9f0;font-weight:bold"></div><div id="c_timer" style="color:#ccc;font-size:12px;margin-top:4px"></div><div class="bar-bg"><div id="c_bar" class="bar-fill"></div></div></div>
-    </div>
-  </div>
-</div><script>
-let DB=[], timerId=null, pollId=null, startTime=0, estSec=120;
+.sub-box{background:#171717;border:1px solid #333;border-radius:8px;padding:10px;margin-bottom:10px}.sub-title{font-size:13px;font-weight:bold;color:#f4a261;margin-bottom:6px}
+label{font-size:11px;color:#bbb;display:block;margin-top:4px}input,select,button{width:100%;padding:9px;margin:4px 0;border-radius:6px;border:1px solid #444;background:#2a2a2a;color:#fff;font-size:15px;box-sizing:border-box}
+.chk{display:flex;align-items:center;gap:6px;font-size:13px;color:#ddd;margin:6px 0;cursor:pointer}.chk input{width:18px;height:18px;margin:0}
+button.primary{background:#e63946;border:none;font-weight:bold;cursor:pointer}button.primary:disabled{background:#555;cursor:not-allowed}
+.tok-box{position:relative;display:flex;align-items:center}.tok-box input{padding-right:42px}.eye{position:absolute;right:6px;width:34px;height:34px;padding:0;margin:0;background:none;border:none;font-size:18px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chip{background:#333;padding:6px 12px;border-radius:16px;font-size:13px;cursor:pointer}
+.match{background:#252525;border-radius:8px;padding:12px;margin-bottom:10px;border-left:4px solid #4cc9f0}.m-title{font-weight:bold;font-size:14px;margin-bottom:6px;display:flex;justify-content:space-between}
+.h-row{display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-top:1px solid #333}.win{color:#4cc9f0;font-weight:bold}
+.est{background:#16212e;border:1px solid #2b4c7e;border-radius:8px;padding:9px;margin-bottom:8px;text-align:center;font-size:13px;color:#90e0ef}
+.warn{background:#3b2608;border:2px solid #f4a261;color:#ffd166;border-radius:8px;padding:10px;margin-bottom:8px;font-size:13px;display:none}
+.stat-box{margin-top:10px;padding:10px;border-radius:8px;background:#16212e;border:1px solid #2b4c7e;font-size:13px;display:none}
+.bar-bg{width:100%;height:8px;background:#222;border-radius:4px;overflow:hidden;margin-top:6px}.bar-fill{height:100%;background:#4cc9f0;width:0%;transition:width .5s}
+@media(min-width:768px){.tabs{display:none}.grid{display:grid;grid-template-columns:1.35fr 1fr;gap:16px;align-items:start}.card{display:block!important}}
+</style></head><body><div class="wrap"><div class="header"><h1>⚔ 文字ブレード 60fps攻略DB</h1><button style="width:auto;padding:7px 12px;background:#333;font-size:13px;border:none;border-radius:6px" onclick="loadDB()">🔄 再読込</button></div>
+<div class="tabs"><div class="tab active" onclick="showTab('db',this)">⚔ 攻略DB検索</div><div class="tab" onclick="showTab('cloud',this)">☁️ クラウド解析</div></div>
+<div class="grid"><div id="db" class="card"><h2>⚔ 攻略DB検索</h2><div id="db_stat" style="font-size:12px;color:#aaa;margin-bottom:6px">読み込み中...</div><div id="chips" class="chips"></div>
+<div class="row3"><input id="q" placeholder="自分の文字" oninput="render()"><select id="my_font" onchange="render()"><option value="ALL">全書体</option><option value="ゴシック">ゴシック</option><option value="明朝体">明朝体</option><option value="POP">POP体</option><option value="行書体">行書体</option></select><select id="rot" onchange="render()"><option value="ALL">全回転</option><option value="左回転">自分: 左回転</option><option value="右回転">自分: 右回転</option></select></div>
+<div id="list" style="margin-top:10px;max-height:560px;overflow-y:auto"></div></div>
+<div id="cloud" class="card" style="display:none"><h2>☁️ 全自動クラウド60fps解析</h2>
+<div class="presets"><button type="button" class="p-btn" onclick="pre(90,2,false)">⚡ 高速(90°/2段)</button><button type="button" class="p-btn" onclick="pre(60,3,false)">⚖️ 標準(60°/3段)</button><button type="button" class="p-btn" onclick="pre(30,4,true)">🔬 精密(30°/4段+0)</button></div>
+<div class="sub-box"><div class="sub-title">🔵 自分の設定（1P）</div><div class="row2"><div><label>文字</label><input id="my_c" value="文" oninput="calc()"></div><div><label>書体</label><select id="my_f" onchange="calc()"><option value="gothic">ゴシック</option><option value="mincho">明朝体</option><option value="pop">POP体</option><option value="gyosho">行書体</option></select></div></div>
+<div class="row3"><div><label>回転</label><select id="my_spin" onchange="calc()"><option value="both">左右両方</option><option value="left">左のみ</option><option value="right">右のみ</option></select></div><div><label>強さ</label><select id="my_lv" onchange="calc()"><option value="1">1段階</option><option value="2">2段階</option><option value="3" selected>3段階</option><option value="4">4段階</option><option value="5">5段階</option></select></div><div><label>角度</label><select id="my_deg" onchange="calc()"><option value="15">15°</option><option value="30">30°</option><option value="45">45°</option><option value="60" selected>60°</option><option value="90">90°</option></select></div></div>
+<label class="chk"><input type="checkbox" id="my_zero" onchange="calc()"> 「0（その場置き）」を含める</label></div>
+<div class="sub-box"><div class="sub-title" style="color:#ff758f">🔴 相手の設定（2P）</div><div class="row2"><div><label>文字</label><input id="opp_c" value="字" oninput="calc()"></div><div><label>書体</label><select id="opp_f" onchange="calc()"><option value="gothic">ゴシック</option><option value="mincho">明朝体</option><option value="pop">POP体</option><option value="gyosho">行書体</option></select></div></div>
+<div class="row3"><div><label>回転</label><select id="opp_spin" onchange="calc()"><option value="both">左右両方</option><option value="left">左のみ</option><option value="right">右のみ</option></select></div><div><label>強さ</label><select id="opp_lv" onchange="calc()"><option value="1">1段階</option><option value="2">2段階</option><option value="3" selected>3段階</option><option value="4">4段階</option><option value="5">5段階</option></select></div><div><label>角度</label><select id="opp_deg" onchange="calc()"><option value="15">15°</option><option value="30">30°</option><option value="45">45°</option><option value="60" selected>60°</option><option value="90">90°</option></select></div></div>
+<label class="chk"><input type="checkbox" id="opp_zero" onchange="calc()"> 「0（その場置き）」を含める</label></div>
+<div id="est_box" class="est"></div>
+<div id="dup_box" class="warn"><div id="dup_text"></div><label class="chk" style="color:#fff;margin-top:6px"><input type="checkbox" id="force_run" onchange="calc()"> 解析済みでも強制的に再解析して上書きする</label></div>
+<label>GitHubトークン</label><div class="tok-box"><input id="c_tok" type="password" placeholder="ghp_..."><button type="button" class="eye" onclick="eye()">👁️</button></div>
+<button id="run_btn" class="primary" onclick="run()" style="margin-top:8px;padding:12px">🚀 この条件でクラウド解析を発射</button>
+<div id="stat_box" class="stat-box"><div id="c_msg" style="color:#4cc9f0;font-weight:bold"></div><div id="c_tmr" style="color:#ccc;font-size:12px;margin-top:4px"></div><div class="bar-bg"><div id="c_bar" class="bar-fill"></div></div></div></div></div></div><script>
+let DB=[],tId=null,pId=null,sT=0,eS=120;const FM={gothic:'ゴシック',mincho:'明朝体',pop:'POP体',gyosho:'行書体'};
 document.getElementById('c_tok').value=localStorage.getItem('gh_tok')||'';
-function toggleEye(){const i=document.getElementById('c_tok');i.type=i.type==='password'?'text':'password';}
+function eye(){const i=document.getElementById('c_tok');i.type=i.type==='password'?'text':'password';}
 function showTab(id,el){document.querySelectorAll('.card').forEach(c=>c.style.display='none');document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));document.getElementById(id).style.display='block';el.classList.add('active');}
-function applyPreset(deg,lv,zero){['my_','opp_'].forEach(p=>{document.getElementById(p+'deg').value=String(deg);document.getElementById(p+'lv').value=String(lv);document.getElementById(p+'zero').checked=zero;document.getElementById(p+'spin').value='both';});calcTotal();}
-function countCombos(deg,lv,zero,spin){const cnt=Math.max(1,Math.round(360/deg));const sp=spin==='both'?2:1;return zero?sp*(1+Math.max(0,lv-1)*cnt):sp*(lv*cnt);}
-function calcTotal(){
-  const c1=countCombos(+document.getElementById('my_deg').value,+document.getElementById('my_lv').value,document.getElementById('my_zero').checked,document.getElementById('my_spin').value);
-  const c2=countCombos(+document.getElementById('opp_deg').value,+document.getElementById('opp_lv').value,document.getElementById('opp_zero').checked,document.getElementById('opp_spin').value);
-  const total=c1*c2;estSec=Math.max(55,Math.round(45+total*0.06));
-  document.getElementById('est_box').innerHTML=`自分 <b>${c1}通り</b> × 相手 <b>${c2}通り</b> ＝ 合計 <b>${total.toLocaleString()}試合</b><br>⏱ 予想待ち時間: 約<b>${fmtSec(estSec)}</b>`;
+function pre(d,l,z){['my_','opp_'].forEach(p=>{document.getElementById(p+'deg').value=d;document.getElementById(p+'lv').value=l;document.getElementById(p+'zero').checked=z;document.getElementById(p+'spin').value='both';});calc();}
+function cnt(d,l,z,s){const c=Math.max(1,Math.round(360/d)),sp=s==='both'?2:1;return z?sp*(1+Math.max(0,l-1)*c):sp*(l*c);}
+function calc(){
+  const c1=cnt(+document.getElementById('my_deg').value,+document.getElementById('my_lv').value,document.getElementById('my_zero').checked,document.getElementById('my_spin').value);
+  const c2=cnt(+document.getElementById('opp_deg').value,+document.getElementById('opp_lv').value,document.getElementById('opp_zero').checked,document.getElementById('opp_spin').value);
+  const tot=c1*c2;eS=Math.max(55,Math.round(45+tot*0.06));
+  document.getElementById('est_box').innerHTML=`自分 <b>${c1}通り</b> × 相手 <b>${c2}通り</b> ＝ 合計 <b>${tot.toLocaleString()}試合</b>（約${fmt(eS)}）`;
+  const mc=Array.from(document.getElementById('my_c').value.trim())[0]||'',oc=Array.from(document.getElementById('opp_c').value.trim())[0]||'';
+  const mk=`${mc}（${FM[document.getElementById('my_f').value]}）`,ol=FM[document.getElementById('opp_f').value];
+  const ex=DB.find(d=>d&&d.my===mk&&d.opp_char===oc&&d.opp_font===ol);
+  const box=document.getElementById('dup_box'),btn=document.getElementById('run_btn'),fc=document.getElementById('force_run').checked;
+  if(ex&&mc&&oc){box.style.display='block';document.getElementById('dup_text').innerHTML=`⚠️ <b>${ex.my} vs ${ex.opp_char}（${ex.opp_font}）</b>は解析済みです（既存: <b>${ex.total}試合</b>）`;btn.disabled=!fc&&ex.total>=tot;btn.textContent=(!fc&&ex.total>=tot)?'⏭️ 解析済みのためスキップ':'🚀 上書きで解析を発射';}
+  else{box.style.display='none';btn.disabled=false;btn.textContent='🚀 この条件でクラウド解析を発射';}
 }
-function fmtSec(s){const m=Math.floor(s/60),sec=s%60;return (m>0?m+'分':'')+String(sec).padStart(2,'0')+'秒';}
+function fmt(s){const m=Math.floor(s/60),sc=s%60;return(m>0?m+'分':'')+String(sc).padStart(2,'0')+'秒';}
 async function loadDB(){
-  const r=await fetch('db.json?t='+Date.now(),{cache:'no-store'});const raw=await r.json();
-  DB=Array.isArray(raw)?raw:Object.values(raw);
+  const r=await fetch('db.json?t='+Date.now(),{cache:'no-store'});const raw=await r.json();DB=Array.isArray(raw)?raw:Object.values(raw);
   document.getElementById('db_stat').textContent='解析済み対戦カード数: '+DB.length+'件';
-  const mySet=new Set();DB.forEach(item=>{if(item&&item.my)mySet.add(item.my);});
-  const cel=document.getElementById('chips');cel.innerHTML='';
-  mySet.forEach(m=>{
-    const b=document.createElement('span');b.className='chip';b.textContent=m;
-    b.onclick=()=>{document.getElementById('q').value=Array.from(m)[0]||'';document.getElementById('my_font').value=['ゴシック','明朝体','POP','行書体'].find(f=>m.includes(f))||'ALL';render();};
-    cel.appendChild(b);
-  });render();
+  const s=new Set();DB.forEach(x=>{if(x&&x.my)s.add(x.my);});const cel=document.getElementById('chips');cel.innerHTML='';
+  s.forEach(m=>{const b=document.createElement('span');b.className='chip';b.textContent=m;b.onclick=()=>{document.getElementById('q').value=Array.from(m)[0]||'';document.getElementById('my_font').value=['ゴシック','明朝体','POP','行書体'].find(f=>m.includes(f))||'ALL';render();};cel.appendChild(b);});render();calc();
 }
 function render(){
   const q=document.getElementById('q').value.trim(),mf=document.getElementById('my_font').value,rot=document.getElementById('rot').value,el=document.getElementById('list');
-  if(!q){el.innerHTML='<div style="color:#888;padding:10px 0">上の登録キャラをタップするか、自分の文字を入力してください</div>';return;}
-  const hits=DB.filter(item=>item&&item.my&&item.my.includes(q)&&(mf==='ALL'||item.my.includes(mf)));
-  if(!hits.length){el.innerHTML='<div style="color:#888;padding:10px 0">該当データなし</div>';return;}
-  el.innerHTML=hits.map(item=>{
-    let hands=(item.hands||[]).filter(h=>rot==='ALL'||h.sp===rot).sort((a,b)=>(b.w||0)-(a.w||0));
-    const top3=hands.slice(0,3).map((h,idx)=>`<div class="hand-row"><span>${idx+1}位: ${h.sp} / 強さ${h.pw} / 角度${h.ang}°</span><span class="win">勝率${h.w}% (対左${h.vl}%・対右${h.vr}%)</span></div>`).join('');
-    return `<div class="match-card"><div class="match-title"><span>自分: ${item.my} vs 相手: ${item.opp_char} (${item.opp_font})</span><span style="font-size:12px;color:#aaa">${item.total||0}戦</span></div>${top3||'<div style="font-size:12px;color:#888">該当データなし</div>'}</div>`;
-  }).join('');
+  if(!q){el.innerHTML='<div style="color:#888">登録キャラをタップするか文字を入力</div>';return;}
+  const hits=DB.filter(x=>x&&x.my&&x.my.includes(q)&&(mf==='ALL'||x.my.includes(mf)));
+  el.innerHTML=hits.map(x=>{let h=(x.hands||[]).filter(a=>rot==='ALL'||a.sp===rot).sort((a,b)=>(b.w||0)-(a.w||0));return`<div class="match"><div class="m-title"><span>自分:${x.my} vs 相手:${x.opp_char}(${x.opp_font})</span><span>${x.total||0}戦</span></div>${h.slice(0,3).map((a,i)=>`<div class="h-row"><span>${i+1}位:${a.sp}/強${a.pw}/角${a.ang}°</span><span class="win">${a.w}%(対左${a.vl}%/対右${a.vr}%)</span></div>`).join('')}</div>`;}).join('')||'該当なし';
 }
-async function runCloud(){
-  const tok=document.getElementById('c_tok').value.trim(),my_c=Array.from(document.getElementById('my_c').value.trim())[0]||'',opp_c=Array.from(document.getElementById('opp_c').value.trim())[0]||'';
-  if(!tok||!my_c||!opp_c){alert('トークンと自分・相手の文字を入力してください');return;}
-  localStorage.setItem('gh_tok',tok);
-  const prevCount=DB.length;
-  const dispatchAt=Date.now()-5000;
-  const cfg={my_c,my_f:document.getElementById('my_f').value,my_spin:document.getElementById('my_spin').value,my_lv:+document.getElementById('my_lv').value,my_zero:document.getElementById('my_zero').checked,my_deg:+document.getElementById('my_deg').value,opp_c,opp_f:document.getElementById('opp_f').value,opp_spin:document.getElementById('opp_spin').value,opp_lv:+document.getElementById('opp_lv').value,opp_zero:document.getElementById('opp_zero').checked,opp_deg:+document.getElementById('opp_deg').value};
-  const box=document.getElementById('status_box'),msg=document.getElementById('c_msg'),tmr=document.getElementById('c_timer'),bar=document.getElementById('c_bar'),btn=document.getElementById('run_btn');
-  box.style.display='block';btn.disabled=true;msg.textContent='🚀 指令を送信中...';tmr.textContent='';bar.style.width='5%';
+async function run(){
+  const tok=document.getElementById('c_tok').value.trim(),mc=Array.from(document.getElementById('my_c').value.trim())[0]||'',oc=Array.from(document.getElementById('opp_c').value.trim())[0]||'';
+  if(!tok||!mc||!oc){alert('入力を確認してください');return;}localStorage.setItem('gh_tok',tok);const dAt=Date.now()-5000;
+  const cfg={my_c:mc,my_f:document.getElementById('my_f').value,my_spin:document.getElementById('my_spin').value,my_lv:+document.getElementById('my_lv').value,my_zero:document.getElementById('my_zero').checked,my_deg:+document.getElementById('my_deg').value,opp_c:oc,opp_f:document.getElementById('opp_f').value,opp_spin:document.getElementById('opp_spin').value,opp_lv:+document.getElementById('opp_lv').value,opp_zero:document.getElementById('opp_zero').checked,opp_deg:+document.getElementById('opp_deg').value,force:document.getElementById('force_run').checked};
+  const box=document.getElementById('stat_box'),msg=document.getElementById('c_msg'),tmr=document.getElementById('c_tmr'),bar=document.getElementById('c_bar'),btn=document.getElementById('run_btn');
+  box.style.display='block';btn.disabled=true;msg.textContent='🚀 送信中...';bar.style.width='5%';
   const r=await fetch('https://api.github.com/repos/harukiwakatsuki-maker/Mojiblade-db/actions/workflows/analyze.yml/dispatches',{method:'POST',headers:{'Authorization':'token '+tok,'Accept':'application/vnd.github.v3+json'},body:JSON.stringify({ref:'main',inputs:{config:JSON.stringify(cfg)}})});
-  if(r.status!==204){msg.textContent='❌ エラー('+r.status+'): '+await r.text();btn.disabled=false;return;}
-  startTime=Date.now();if(timerId)clearInterval(timerId);if(pollId)clearInterval(pollId);
-  timerId=setInterval(()=>{const sec=Math.floor((Date.now()-startTime)/1000);tmr.textContent='経過時間: '+fmtSec(sec)+' / 予想目安: 約'+fmtSec(estSec);bar.style.width=Math.min(92,Math.round((sec/estSec)*88))+'%';},1000);
-  msg.textContent='⏳ 新しいジョブの起動を待機中...';
-  pollId=setInterval(async()=>{
-    try{
-      const pr=await fetch('https://api.github.com/repos/harukiwakatsuki-maker/Mojiblade-db/actions/workflows/analyze.yml/runs?per_page=3&t='+Date.now(),{headers:{'Authorization':'token '+tok,'Accept':'application/vnd.github.v3+json'}});
-      const runs=(await pr.json()).workflow_runs||[];
-      const run=runs.find(x=>new Date(x.created_at).getTime()>=dispatchAt);
-      if(!run)return;
-      if(run.status==='queued')msg.textContent='⏳ 順番待ち中...';
-      else if(run.status==='in_progress')msg.textContent='⚙️ 60fps物理演算を実行中...';
-      else if(run.status==='completed'){
-        clearInterval(pollId);
-        if(run.conclusion==='success'){
-          msg.textContent='🔄 サイト反映を待機中（あと約20〜30秒）...';bar.style.width='96%';
-          let tries=0;
-          const syncId=setInterval(async()=>{
-            tries++;await loadDB();
-            if(DB.length>prevCount||tries>=8){
-              clearInterval(syncId);clearInterval(timerId);btn.disabled=false;bar.style.width='100%';
-              msg.textContent='🎉 解析＆サイト反映完了！（所要: '+fmtSec(Math.floor((Date.now()-startTime)/1000))+'）';
-              tmr.textContent='最新DBを自動反映しました！';
-              document.getElementById('q').value=my_c;render();
-            }
-          },6000);
-        }else{clearInterval(timerId);btn.disabled=false;msg.textContent='⚠️ 異常終了 ('+run.conclusion+')';}
-      }
-    }catch(e){}
-  },7000);
+  if(r.status!==204){msg.textContent='❌ エラー:'+r.status;btn.disabled=false;return;}
+  sT=Date.now();if(tId)clearInterval(tId);if(pId)clearInterval(pId);
+  tId=setInterval(()=>{const s=Math.floor((Date.now()-sT)/1000);tmr.textContent='経過:'+fmt(s)+' / 目安:約'+fmt(eS);bar.style.width=Math.min(92,Math.round((s/eS)*88))+'%';},1000);
+  pId=setInterval(async()=>{try{const pr=await fetch('https://api.github.com/repos/harukiwakatsuki-maker/Mojiblade-db/actions/workflows/analyze.yml/runs?per_page=3&t='+Date.now(),{headers:{'Authorization':'token '+tok,'Accept':'application/vnd.github.v3+json'}});const run=((await pr.json()).workflow_runs||[]).find(x=>new Date(x.created_at).getTime()>=dAt);if(!run)return;if(run.status==='queued')msg.textContent='⏳ 待機中...';else if(run.status==='in_progress')msg.textContent='⚙️ 60fps演算中...';else if(run.status==='completed'){clearInterval(pId);if(run.conclusion==='success'){msg.textContent='🔄 反映待機中...';bar.style.width='96%';let n=0;const sId=setInterval(async()=>{n++;await loadDB();if(n>=6){clearInterval(sId);clearInterval(tId);bar.style.width='100%';msg.textContent='🎉 完了！';tmr.textContent='DB更新済み';document.getElementById('q').value=mc;render();}},6000);}else{clearInterval(tId);btn.disabled=false;msg.textContent='⚠️ 異常終了';}}}catch(e){}},7000);
 }
-calcTotal();loadDB();</script></body></html>
+loadDB();</script></body></html>
