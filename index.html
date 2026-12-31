@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>文字ブレード 60fps攻略DB v3.2</title><style>
+<title>文字ブレード 60fps攻略DB v3.3</title><style>
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#111;color:#eee;margin:0;padding:12px}.wrap{max-width:1200px;margin:0 auto}
 .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.header h1{font-size:18px;margin:0;display:flex;align-items:center;gap:8px}
 .ver{background:#4cc9f0;color:#000;font-size:11px;padding:2px 8px;border-radius:10px;font-weight:bold}
@@ -21,7 +21,7 @@ button.primary{background:#e63946;border:none;font-weight:bold;cursor:pointer;pa
 .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:99;padding:12px;overflow-y:auto}
 .m-inner{background:#1e1e1e;max-width:480px;margin:16px auto;padding:14px;border-radius:12px;border:1px solid #444}
 @media(min-width:860px){.tabs{display:none}.grid{display:grid;grid-template-columns:1.35fr 1fr;gap:16px;align-items:start}.card{display:block!important}}
-</style></head><body><div class="wrap"><div class="header"><h1>⚔ 文字ブレード 60fps攻略DB <span class="ver">v3.2</span></h1><button style="width:auto;padding:6px 12px;background:#333;font-size:12px;border:none;border-radius:6px" onclick="loadDB()">🔄 DB再読込</button></div>
+</style></head><body><div class="wrap"><div class="header"><h1>⚔ 文字ブレード 60fps攻略DB <span class="ver">v3.3</span></h1><button style="width:auto;padding:6px 12px;background:#333;font-size:12px;border:none;border-radius:6px" onclick="loadDB()">🔄 DB再読込</button></div>
 <div class="tabs"><div class="tab active" onclick="showTab('db',this)">⚔ 攻略DB検索・AI解説</div><div class="tab" onclick="showTab('cloud',this)">☁️ 並列クラウド解析</div></div>
 <div class="grid"><div id="db" class="card"><h2>⚔ 攻略DB検索 ＆ 盤面・AI解説</h2><div id="db_stat" style="font-size:12px;color:#aaa">読み込み中...</div><div id="chips" class="chips"></div>
 <div class="row2"><div><label>🔵 自分の文字</label><input id="q_my" class="one-ch" placeholder="例: 文"></div><div><label>書体</label><select id="f_my" onchange="render()"><option value="ALL">全書体</option><option value="ゴシック">ゴシック</option><option value="明朝体">明朝体</option><option value="POP体">POP体</option><option value="行書体">行書体</option></select></div></div>
@@ -123,49 +123,65 @@ function closeSim(){document.getElementById('sim_modal').style.display='none';if
 async function replaySim(){
   if(!curSim)return;if(simAnim)cancelAnimationFrame(simAnim);
   const cv=document.getElementById('sim_cv'),ctx=cv.getContext('2d'),stEl=document.getElementById('m_stat');
-  stEl.textContent='⏳ 60fps物理エンジン読込中...';
+  stEl.textContent='⏳ 本物の書体データ＆60fps物理エンジン読込中...';
   const mc=Array.from(curSim.my)[0]||'文',mf=RFM[['ゴシック','明朝体','POP体','POP','行書体'].find(f=>curSim.my.includes(f))||'ゴシック']||'gothic';
   const oc=curSim.opp_char,of=RFM[curSim.opp_font]||'gothic';
   const s1=curSim.sp==='左回転'?1:-1,p1=curSim.pw,a1=curSim.ang;
   const s2=+document.getElementById('m_osp').value,p2=+document.getElementById('m_opw').value,a2=+document.getElementById('m_oang').value;
+  const fontCss={gothic:'900 54px "Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif',mincho:'900 54px "Hiragino Mincho ProN","Yu Mincho","MS PMincho",serif',pop:'900 54px "HGP創英角ﾎﾟｯﾌﾟ体","Hiragino Maru Gothic ProN",sans-serif',gyosho:'italic 900 54px "HGP行書体","Yu Mincho",serif'};
   try{
     const [{GlyphLibrary},{Battle,initPhysics,canonicalRankedActions},{CONFIG}]=await Promise.all([import(GAME_BASE+'glyph.js?v=1.1.9'),import(GAME_BASE+'physics.js'),import(GAME_BASE+'config.js')]);
     await initPhysics();const [m,o]=await Promise.all([GlyphLibrary.load(mf),GlyphLibrary.load(of)]);
-    const b=new Battle([m.get(mc,'mixed'),o.get(oc,'mixed')],undefined,{stageId:'standard',timeLimit:45,topSize:1,faceOpponent:true});
+    const g1=m.get(mc,'mixed'),g2=o.get(oc,'mixed');
+    const b=new Battle([g1,g2],undefined,{stageId:'standard',timeLimit:45,topSize:1,faceOpponent:true});
     b.faceOpponent();b.launchPair(canonicalRankedActions([{angle:a1*Math.PI/180,power:p1,spinDirection:s1},{angle:a2*Math.PI/180,power:p2,spinDirection:s2}]));
-    let tr1=[],tr2=[],sparks=[],st=0;const R=CONFIG.arenaRadius||5;
+    let tr1=[],tr2=[],sparks=[],angle1=0,angle2=0,st=0;const R=CONFIG.arenaRadius||5;
+    function drawBlade(x,y,ang,tilt,outScale,ch,fKey,mainCol,subCol,edgeCol,angVel){
+      ctx.save();ctx.translate(x,y);ctx.scale(outScale,outScale);
+      const wobX=Math.sin(st*0.45)*tilt*14, wobY=Math.cos(st*0.45)*tilt*14;
+      ctx.fillStyle='rgba(0,0,0,0.45)';ctx.beginPath();ctx.arc(4+wobX,6+wobY,25,0,Math.PI*2);ctx.fill();
+      ctx.save();ctx.translate(wobX*0.5,wobY*0.5);ctx.rotate(ang);
+      const grad=ctx.createRadialGradient(0,0,3,0,0,22);grad.addColorStop(0,'#e2e8f0');grad.addColorStop(0.55,'#64748b');grad.addColorStop(1,'#1e293b');
+      ctx.fillStyle=grad;ctx.beginPath();ctx.arc(0,0,21,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle=subCol;ctx.lineWidth=2.5;ctx.stroke();
+      for(let k=0;k<4;k++){const a=k*Math.PI/2;ctx.strokeStyle='#cbd5e1';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(Math.cos(a)*6,Math.sin(a)*6);ctx.lineTo(Math.cos(a)*19,Math.sin(a)*19);ctx.stroke();}
+      ctx.restore();
+      ctx.save();ctx.translate(wobX,wobY);ctx.rotate(ang);
+      const squash=Math.max(0.55,1-tilt*0.55);ctx.scale(1,squash);
+      ctx.font=fontCss[fKey]||fontCss.gothic;ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.lineJoin='round';ctx.lineWidth=7;ctx.strokeStyle='#0f172a';ctx.strokeText(ch,0,4);
+      ctx.lineWidth=5;ctx.strokeStyle=edgeCol;ctx.strokeText(ch,0,0);
+      ctx.fillStyle=mainCol;ctx.fillText(ch,0,0);
+      ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,0,4.5,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#0f172a';ctx.lineWidth=1.5;ctx.stroke();
+      ctx.restore();ctx.restore();
+    }
     function step(){
       if(!b.result&&st<2700){
         b.advance(1/60);st++;
-        b.events.forEach(ev=>{if(ev.position){sparks.push({x:160+(ev.position.x/R)*140,y:160+(ev.position.z/R)*140,life:14});}});
+        b.events.forEach(ev=>{if(ev.position){const sx=160+(ev.position.x/R)*140,sy=160+(ev.position.z/R)*140;for(let k=0;k<6;k++)sparks.push({x:sx,y:sy,vx:(Math.random()-0.5)*7,vy:(Math.random()-0.5)*7,life:15});}});
         b.events.splice(0);
         const top1=b.tops[0],top2=b.tops[1];
         const t1=top1.body.translation(),t2=top2.body.translation();
         const r1=top1.body.rotation(),r2=top2.body.rotation();
-        const yaw1=Math.atan2(2*(r1.w*r1.y+r1.x*r1.z),1-2*(r1.y*r1.y+r1.z*r1.z));
-        const yaw2=Math.atan2(2*(r2.w*r2.y+r2.x*r2.z),1-2*(r2.y*r2.y+r2.z*r2.z));
+        const av1=top1.body.angvel().y,av2=top2.body.angvel().y;
+        angle1-=av1*(1/60);angle2-=av2*(1/60);
+        const tilt1=Math.min(1,Math.hypot(r1.x,r1.z)*2.2),tilt2=Math.min(1,Math.hypot(r2.x,r2.z)*2.2);
+        const dist1=Math.hypot(t1.x,t1.z)/R,dist2=Math.hypot(t2.x,t2.z)/R;
+        const sc1=dist1>1?Math.max(0.2,1-(dist1-1)*1.8):1,sc2=dist2>1?Math.max(0.2,1-(dist2-1)*1.8):1;
         const x1=160+(t1.x/R)*140,y1=160+(t1.z/R)*140,x2=160+(t2.x/R)*140,y2=160+(t2.z/R)*140;
-        tr1.push([x1,y1]);if(tr1.length>28)tr1.shift();tr2.push([x2,y2]);if(tr2.length>28)tr2.shift();
-        ctx.fillStyle='#080d16';ctx.fillRect(0,0,320,320);
-        ctx.strokeStyle='#3a86ff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(160,160,142,0,Math.PI*2);ctx.stroke();
-        ctx.strokeStyle='#1e293b';ctx.lineWidth=1;ctx.beginPath();ctx.arc(160,160,90,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(160,160,35,0,Math.PI*2);ctx.stroke();
-        ctx.strokeStyle='rgba(76,201,240,0.35)';ctx.lineWidth=2;ctx.beginPath();tr1.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
-        ctx.strokeStyle='rgba(230,57,70,0.35)';ctx.beginPath();tr2.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
-        function drawTop(x,y,yaw,ch,col,ringCol){
-          ctx.save();ctx.translate(x,y);ctx.rotate(-yaw);
-          ctx.fillStyle=col;ctx.beginPath();ctx.arc(0,0,22,0,Math.PI*2);ctx.fill();
-          ctx.strokeStyle=ringCol;ctx.lineWidth=2.5;ctx.stroke();
-          ctx.strokeStyle='rgba(255,255,255,0.4)';ctx.beginPath();ctx.moveTo(-22,0);ctx.lineTo(22,0);ctx.moveTo(0,-22);ctx.lineTo(0,22);ctx.stroke();
-          ctx.fillStyle='#fff';ctx.font='bold 24px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(ch,0,1);
-          ctx.restore();
-        }
-        drawTop(x1,y1,yaw1,mc,'rgba(37,99,235,0.75)','#4cc9f0');
-        drawTop(x2,y2,yaw2,oc,'rgba(220,38,38,0.75)','#ff758f');
+        tr1.push([x1,y1]);if(tr1.length>22)tr1.shift();tr2.push([x2,y2]);if(tr2.length>22)tr2.shift();
+        const bg=ctx.createRadialGradient(160,160,10,160,160,150);bg.addColorStop(0,'#1e293b');bg.addColorStop(0.7,'#0f172a');bg.addColorStop(1,'#020617');
+        ctx.fillStyle=bg;ctx.fillRect(0,0,320,320);
+        ctx.strokeStyle='#f8fafc';ctx.lineWidth=3.5;ctx.beginPath();ctx.arc(160,160,140,0,Math.PI*2);ctx.stroke();
+        ctx.strokeStyle='rgba(56,189,248,0.25)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(160,160,95,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(160,160,42,0,Math.PI*2);ctx.stroke();
+        ctx.strokeStyle='rgba(56,189,248,0.35)';ctx.lineWidth=3;ctx.beginPath();tr1.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
+        ctx.strokeStyle='rgba(244,63,94,0.35)';ctx.beginPath();tr2.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
+        drawBlade(x1,y1,angle1,tilt1,sc1,mc,mf,'#38bdf8','#0284c7','#e0f2fe',av1);
+        drawBlade(x2,y2,angle2,tilt2,sc2,oc,of,'#fb7185','#e11d48','#ffe4e6',av2);
         sparks=sparks.filter(s=>s.life>0);
-        sparks.forEach(s=>{ctx.fillStyle=`rgba(255,214,10,${s.life/14})`;ctx.beginPath();ctx.arc(s.x,s.y,16-s.life*0.7,0,Math.PI*2);ctx.fill();s.life--;});
-        const sp1=Math.min(100,Math.round((Math.abs(top1.body.angvel().y)/45)*100));
-        const sp2=Math.min(100,Math.round((Math.abs(top2.body.angvel().y)/45)*100));
-        ctx.fillStyle='#4cc9f0';ctx.fillRect(10,8,sp1*1.2,6);ctx.fillStyle='#ff758f';ctx.fillRect(310-sp2*1.2,8,sp2*1.2,6);
+        sparks.forEach(s=>{ctx.fillStyle=`rgba(253,224,71,${s.life/15})`;ctx.beginPath();ctx.arc(s.x,s.y,3,0,Math.PI*2);ctx.fill();s.x+=s.vx;s.y+=s.vy;s.life--;});
+        const sp1=Math.min(100,Math.round((Math.abs(av1)/45)*100)),sp2=Math.min(100,Math.round((Math.abs(av2)/45)*100));
+        ctx.fillStyle='#38bdf8';ctx.fillRect(10,8,sp1*1.2,6);ctx.fillStyle='#fb7185';ctx.fillRect(310-sp2*1.2,8,sp2*1.2,6);
         stEl.textContent=`⏱ ${(st/60).toFixed(1)}秒 ｜ 回転力 🔵${sp1}% vs 🔴${sp2}%`;simAnim=requestAnimationFrame(step);
       }else{
         const w=b.result?b.result.winner:null,rs=b.result?b.result.reason:'決着';b.dispose();
@@ -212,7 +228,7 @@ function cancelRunApi(runId,tok,keep=false){
   fetch('https://api.github.com/repos/harukiwakatsuki-maker/Mojiblade-db/actions/runs/'+runId+'/cancel',{method:'POST',keepalive:keep,headers:{'Authorization':'token '+tok,'Accept':'application/vnd.github.v3+json'}}).catch(()=>{});
 }
 function saveActiveRuns(){localStorage.setItem('active_runs',JSON.stringify(Object.values(SLOTS).filter(s=>!s.finished&&s.runId).map(s=>s.runId)));}
-window.addEventListener('pagehide',()=>{const tok=localStorage.getItem('gh_tok');Object.values(SLOTS).forEach(s=>{if(!s.finished&&s.runId)cancelRunApi(s.runId,tok,true);});});
+window.addEventListener('pagehide',()=>{const tok=localStorage.getItem('gh_tok');Object.values(SLOTS).forEach(s=>{if(!s.finished)sendStopIssue(s.id,tok,true);});});
 async function launchSlot(){
   const tok=document.getElementById('c_tok').value.trim(),mc=Array.from(document.getElementById('my_c').value.trim())[0]||'',oc=Array.from(document.getElementById('opp_c').value.trim())[0]||'';
   if(!tok||!mc||!oc){alert('トークンと自分・相手の1文字を入力してください');return;}
@@ -259,7 +275,7 @@ async function launchSlot(){
             const curSpd=st.total/execSec;
             if(curSpd>0.3&&curSpd<30){emaSpd=+(0.3*curSpd+0.7*emaSpd).toFixed(2);localStorage.setItem('ema_spd',emaSpd);}
           }
-          document.getElementById('txt_'+jid).innerHTML=cur.conclusion==='cancelled'?'🛑 <b>途中保存して終了しました！</b>（約30秒後にDB反映）':'🎉 <b>解析＆保存完了！</b>（約30秒後にDB自動反映）';
+          document.getElementById('txt_'+jid).innerHTML=st.stopping?'🛑 <b>途中保存して終了しました！</b>（約30秒後にDB反映）':'🎉 <b>解析＆保存完了！</b>（約30秒後にDB自動反映）';
           setTimeout(loadDB,20000);setTimeout(loadDB,45000);
         }
       }
@@ -271,10 +287,10 @@ function stopSlot(jid){
   st.stopping=true;
   document.getElementById('stp_'+jid).disabled=true;
   document.getElementById('txt_'+jid).innerHTML='🛑 <b>停止指令を送信しました！</b>（これまでの解析分を自動保存して終了します...）';
-  if(st.runId)cancelRunApi(st.runId,st.tok,false);
+  sendStopIssue(jid,st.tok,false);
 }
 (function recoverZombies(){
-  const tok=localStorage.getItem('gh_tok'),prev=JSON.parse(localStorage.getItem('active_runs')||'[]');
-  if(tok&&prev.length){prev.forEach(id=>cancelRunApi(id,tok,false));localStorage.removeItem('active_runs');}
+  const tok=localStorage.getItem('gh_tok'),prev=JSON.parse(localStorage.getItem('active_jids')||'[]');
+  if(tok&&prev.length){prev.forEach(jid=>sendStopIssue(jid,tok,false));localStorage.removeItem('active_jids');}
 })();
 setInterval(checkGlobal,12000);loadDB();checkGlobal();</script></body></html>
