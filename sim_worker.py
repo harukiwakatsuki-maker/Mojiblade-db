@@ -3,7 +3,7 @@ from playwright.async_api import async_playwright
 
 GAME_URL = "".join(["https://", "tsukuruum", ".", "pages", ".", "dev", "/games/moji-blade/"])
 ISSUES_API = "".join(["https://", "api", ".", "github", ".", "com", "/repos/harukiwakatsuki-maker/Mojiblade-db/issues"])
-F_MAP = {'gothic':'ゴシック','mincho':'明朝体','pop':'POP体','brush':'行書体','brush':'行書体','gyosho':'行書体'}
+F_MAP = {'gothic':'ゴシック','mincho':'明朝体','pop':'POP体','brush':'行書体','gyosho':'行書体'}
 
 def combos(deg, lv, zero, spin):
     cnt = max(1, round(360 / deg))
@@ -30,28 +30,54 @@ def close_issue(num, gh_tok):
         urllib.request.urlopen(req, timeout=5)
     except Exception: pass
 
+async def init_page(br, my_f, opp_f, my_c, opp_c):
+    pg = await (await br.new_context()).new_page()
+    await pg.goto(GAME_URL, wait_until='domcontentloaded')
+    await asyncio.sleep(1.5)
+    await pg.evaluate(f"async()=>{{window.requestAnimationFrame=()=>0;const{{GlyphLibrary}}=await import('/games/moji-blade/glyph.js?v=1.1.9');const{{Battle,initPhysics,canonicalRankedActions}}=await import('/games/moji-blade/physics.js');await initPhysics();const m=await GlyphLibrary.load('{my_f}'),o=await GlyphLibrary.load('{opp_f}');window._sim={{Battle,canonicalRankedActions,p1:m.get({json.dumps(my_c)},'mixed'),p2:o.get({json.dumps(opp_c)},'mixed')}};}}")
+    return pg
+
 async def main():
     cfg = json.loads(sys.argv[1])
     gh_tok, jid = os.environ.get('GITHUB_TOKEN', ''), cfg.get('job_id', '')
-    my_c, my_f, opp_c, opp_f, force = cfg['my_c'][0], cfg['my_f'], cfg['opp_c'][0], cfg['opp_f'], bool(cfg.get('force', False))
+    my_c, my_f = cfg['my_c'][0], ('brush' if cfg['my_f']=='gyosho' else cfg['my_f'])
+    opp_c, opp_f = cfg['opp_c'][0], ('brush' if cfg['opp_f']=='gyosho' else cfg['opp_f'])
+    force = bool(cfg.get('force', False))
     ml, ol = F_MAP.get(my_f, my_f), F_MAP.get(opp_f, opp_f)
     p1_c, p2_c = combos(int(cfg['my_deg']), int(cfg['my_lv']), bool(cfg['my_zero']), cfg['my_spin']), combos(int(cfg['opp_deg']), int(cfg['opp_lv']), bool(cfg['opp_zero']), cfg['opp_spin'])
     db = json.load(open('db.json', encoding='utf-8')) if os.path.exists('db.json') else []
     ex = next((d for d in db if norm_my(d.get('my'))==norm_my(f'{my_c}（{ml}）') and d.get('opp_char')==opp_c and d.get('opp_font')==ol), None)
     done_h = {(h['sp'], round(float(h['pw']),2), int(h['ang'])): int(h.get('n',0)) for h in (ex.get('hands',[]) if (ex and not force) else [])}
-    tasks = [(a,b) for a in p1_c if (force or done_h.get(('左回転' if a['s']==1 else '右回転', round(float(a['p']),2), int(a['a'])), -1) < len(p2_c)) for b in p2_c]
+    is_mirror = (my_c == opp_c and my_f == opp_f and p1_c == p2_c)
+    tasks, seen_sym = [], set()
+    for a in p1_c:
+        sp1 = '左回転' if a['s']==1 else '右回転'
+        if not force and done_h.get((sp1, round(float(a['p']),2), int(a['a'])), -1) >= len(p2_c): continue
+        for b in p2_c:
+            if is_mirror:
+                k1 = (a['s'], a['p'], a['a'], b['s'], b['p'], b['a'])
+                k2 = (b['s'], b['p'], b['a'], a['s'], a['p'], a['a'])
+                if k2 in seen_sym: continue
+                seen_sym.add(k1)
+            tasks.append((a, b))
     if not tasks: return
     logs, stop_num = [], None
     async with async_playwright() as p:
         br = await p.chromium.launch(headless=True, args=['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-webgl'])
-        pg = await (await br.new_context()).new_page()
-        await pg.goto(GAME_URL, wait_until='domcontentloaded'); await asyncio.sleep(1.5)
-        await pg.evaluate(f"async()=>{{window.requestAnimationFrame=()=>0;const{{GlyphLibrary}}=await import('/games/moji-blade/glyph.js?v=1.1.9');const{{Battle,initPhysics,canonicalRankedActions}}=await import('/games/moji-blade/physics.js');await initPhysics();const m=await GlyphLibrary.load('{my_f}'),o=await GlyphLibrary.load('{opp_f}');window._sim={{Battle,canonicalRankedActions,p1:m.get({json.dumps(my_c)},'mixed'),p2:o.get({json.dumps(opp_c)},'mixed')}};}}")
+        pg = await init_page(br, my_f, opp_f, my_c, opp_c)
         for i in range(0, len(tasks), 8):
+            if i > 0 and i % 512 == 0:
+                await pg.context.close()
+                pg = await init_page(br, my_f, opp_f, my_c, opp_c)
             stop_num = check_stop_issue(jid, gh_tok)
             if stop_num: break
             jp = json.dumps([{'a1':a['a'],'p1':a['p'],'s1':a['s'],'a2':b['a'],'p2':b['p'],'s2':b['s']} for a,b in tasks[i:i+8]])
-            logs.extend(await pg.evaluate(f"()=>{{const{{Battle,canonicalRankedActions,p1,p2}}=window._sim;return {jp}.map(m=>{{const b=new Battle([p1,p2],undefined,{{stageId:'standard',timeLimit:45,topSize:1,faceOpponent:true}});b.faceOpponent();b.launchPair(canonicalRankedActions([{{angle:m.a1*Math.PI/180,power:m.p1,spinDirection:m.s1}},{{angle:m.a2*Math.PI/180,power:m.p2,spinDirection:m.s2}}]));let st=0;while(!b.result&&st<2700){{b.advance(1/60);st++;b.events.splice(0);}}const r=b.result||{{winner:null}};b.dispose();return{{s1:m.s1,p1:m.p1,a1:m.a1,s2:m.s2,p2:m.p2,a2:m.a2,w:r.winner}};}});}}"))
+            res = await pg.evaluate(f"()=>{{const{{Battle,canonicalRankedActions,p1,p2}}=window._sim;return {jp}.map(m=>{{const b=new Battle([p1,p2],undefined,{{stageId:'standard',timeLimit:45,topSize:1,faceOpponent:true}});b.faceOpponent();b.launchPair(canonicalRankedActions([{{angle:m.a1*Math.PI/180,power:m.p1,spinDirection:m.s1}},{{angle:m.a2*Math.PI/180,power:m.p2,spinDirection:m.s2}}]));let st=0;while(!b.result&&st<2700){{b.advance(1/60);st++;b.events.splice(0);}}const r=b.result||{{winner:null}};b.dispose();return{{s1:m.s1,p1:m.p1,a1:m.a1,s2:m.s2,p2:m.p2,a2:m.a2,w:r.winner}};}});}}")
+            for x in res:
+                logs.append(x)
+                if is_mirror and (x['s1'], x['p1'], x['a1']) != (x['s2'], x['p2'], x['a2']):
+                    w_flip = 1 if x['w']==0 else (0 if x['w']==1 else None)
+                    logs.append({'s1':x['s2'],'p1':x['p2'],'a1':x['a2'],'s2':x['s1'],'p2':x['p1'],'a2':x['a1'],'w':w_flip})
         await br.close()
     if stop_num: close_issue(stop_num, gh_tok)
     if not logs: return
