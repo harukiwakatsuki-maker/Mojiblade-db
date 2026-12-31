@@ -1,7 +1,8 @@
 <!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>文字ブレード 60fps攻略DB</title><style>
+<title>文字ブレード 60fps攻略DB v2.5</title><style>
 body{font-family:sans-serif;background:#111;color:#eee;margin:0;padding:14px}.wrap{max-width:1100px;margin:0 auto}
-.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.header h1{font-size:18px;margin:0}
+.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.header h1{font-size:18px;margin:0;display:flex;align-items:center;gap:8px}
+.ver{background:#e63946;color:#fff;font-size:11px;padding:2px 7px;border-radius:10px}
 .tabs{display:flex;gap:8px;margin-bottom:12px}.tab{flex:1;padding:10px;text-align:center;background:#222;border-radius:8px;cursor:pointer;font-weight:bold}.tab.active{background:#e63946}
 .card{background:#1e1e1e;padding:14px;border-radius:12px;margin-bottom:14px;border:1px solid #2c2c2c}.card h2{font-size:16px;margin:0 0 10px 0;color:#4cc9f0}
 .presets,.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:8px}.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -14,12 +15,12 @@ button.primary{background:#e63946;border:none;font-weight:bold;cursor:pointer}bu
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chip{background:#333;padding:6px 12px;border-radius:16px;font-size:13px;cursor:pointer}
 .match{background:#252525;border-radius:8px;padding:12px;margin-bottom:10px;border-left:4px solid #4cc9f0}.m-title{font-weight:bold;font-size:14px;margin-bottom:6px;display:flex;justify-content:space-between}
 .h-row{display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-top:1px solid #333}.win{color:#4cc9f0;font-weight:bold}
-.est{background:#16212e;border:1px solid #2b4c7e;border-radius:8px;padding:9px;margin-bottom:8px;text-align:center;font-size:13px;color:#90e0ef}
+.est{background:#16212e;border:1px solid #2b4c7e;border-radius:8px;padding:9px;margin-bottom:8px;text-align:center;font-size:13px;color:#90e0ef;line-height:1.5}
 .warn{background:#3b2608;border:2px solid #f4a261;color:#ffd166;border-radius:8px;padding:10px;margin-bottom:8px;font-size:13px;display:none}
 .stat-box{margin-top:10px;padding:10px;border-radius:8px;background:#16212e;border:1px solid #2b4c7e;font-size:13px;display:none}
 .bar-bg{width:100%;height:8px;background:#222;border-radius:4px;overflow:hidden;margin-top:6px}.bar-fill{height:100%;background:#4cc9f0;width:0%;transition:width .5s}
 @media(min-width:768px){.tabs{display:none}.grid{display:grid;grid-template-columns:1.35fr 1fr;gap:16px;align-items:start}.card{display:block!important}}
-</style></head><body><div class="wrap"><div class="header"><h1>⚔ 文字ブレード 60fps攻略DB</h1><button style="width:auto;padding:7px 12px;background:#333;font-size:13px;border:none;border-radius:6px" onclick="loadDB()">🔄 再読込</button></div>
+</style></head><body><div class="wrap"><div class="header"><h1>⚔ 文字ブレード 60fps攻略DB <span class="ver">v2.5</span></h1><button style="width:auto;padding:7px 12px;background:#333;font-size:13px;border:none;border-radius:6px" onclick="loadDB()">🔄 再読込</button></div>
 <div class="tabs"><div class="tab active" onclick="showTab('db',this)">⚔ 攻略DB検索</div><div class="tab" onclick="showTab('cloud',this)">☁️ クラウド解析</div></div>
 <div class="grid"><div id="db" class="card"><h2>⚔ 攻略DB検索</h2><div id="db_stat" style="font-size:12px;color:#aaa;margin-bottom:6px">読み込み中...</div><div id="chips" class="chips"></div>
 <div class="row3"><input id="q" placeholder="自分の文字" oninput="render()"><select id="my_font" onchange="render()"><option value="ALL">全書体</option><option value="ゴシック">ゴシック</option><option value="明朝体">明朝体</option><option value="POP">POP体</option><option value="行書体">行書体</option></select><select id="rot" onchange="render()"><option value="ALL">全回転</option><option value="左回転">自分: 左回転</option><option value="右回転">自分: 右回転</option></select></div>
@@ -43,28 +44,48 @@ function eye(){const i=document.getElementById('c_tok');i.type=i.type==='passwor
 function norm(s){return String(s||'').split(' ').join('').split('(').join('（').split(')').join('）');}
 function showTab(id,el){document.querySelectorAll('.card').forEach(c=>c.style.display='none');document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));document.getElementById(id).style.display='block';el.classList.add('active');}
 function pre(d,l,z){['my_','opp_'].forEach(p=>{document.getElementById(p+'deg').value=d;document.getElementById(p+'lv').value=l;document.getElementById(p+'zero').checked=z;document.getElementById(p+'spin').value='both';});calc();}
-function cnt(d,l,z,s){const c=Math.max(1,Math.round(360/d)),sp=s==='both'?2:1;return z?sp*(1+Math.max(0,l-1)*c):sp*(l*c);}
+function getCombos(deg,lv,zero,spin){
+  const cnt=Math.max(1,Math.round(360/deg));
+  const angs=[...new Set(Array.from({length:cnt},(_,k)=>((Math.round(-180+k*(360/cnt))+359)%360-179)))];
+  let pows=[];
+  if(zero){pows=lv===1?[0]:[0,...Array.from({length:lv-1},(_,i)=>lv>2?+(0.2+0.8*(i/(lv-2))).toFixed(2):1)];}
+  else{pows=lv===1?[1]:Array.from({length:lv},(_,i)=>+(0.2+0.8*(i/(lv-1))).toFixed(2));}
+  const sps=spin==='both'?['左回転','右回転']:[spin==='left'?'左回転':'右回転'];
+  let res=[];
+  sps.forEach(sp=>pows.forEach(pw=>(pw===0?[0]:angs).forEach(ang=>res.push({sp,pw:+pw.toFixed(2),ang:+ang}))));
+  return res;
+}
 function calc(){
-  const c1=cnt(+document.getElementById('my_deg').value,+document.getElementById('my_lv').value,document.getElementById('my_zero').checked,document.getElementById('my_spin').value);
-  const c2=cnt(+document.getElementById('opp_deg').value,+document.getElementById('opp_lv').value,document.getElementById('opp_zero').checked,document.getElementById('opp_spin').value);
-  const mc0=Array.from(document.getElementById('my_c').value.trim())[0]||'',oc0=Array.from(document.getElementById('opp_c').value.trim())[0]||'';
-  const mk0=norm(`${mc0}（${FM[document.getElementById('my_f').value]}）`),ol0=FM[document.getElementById('opp_f').value];
-  const ex0=DB.find(d=>d&&norm(d.my)===mk0&&d.opp_char===oc0&&d.opp_font===ol0);
-  const fc0=document.getElementById('force_run').checked;
-  const skipHands=(ex0&&!fc0&&ex0.hands&&ex0.hands[0]&&ex0.hands[0].n>=c2)?Math.min(c1,ex0.hands.length):0;
-  const runTot=Math.max(0,(c1-skipHands)*c2),tot=c1*c2;
-  eS=Math.max(45,Math.round(40+runTot*0.06));
-  document.getElementById('est_box').innerHTML=`自分 <b>${c1}通り</b> × 相手 <b>${c2}通り</b> ＝ 全 <b>${tot.toLocaleString()}試合</b>`+(skipHands?`<br><span style="color:#4cc9f0">⚡ 既存 ${skipHands*c2}試合スキップ → 正味 <b>${runTot.toLocaleString()}試合</b>（約${fmt(eS)}）</span>`:`（約${fmt(eS)}）`);
+  const p1=getCombos(+document.getElementById('my_deg').value,+document.getElementById('my_lv').value,document.getElementById('my_zero').checked,document.getElementById('my_spin').value);
+  const p2=getCombos(+document.getElementById('opp_deg').value,+document.getElementById('opp_lv').value,document.getElementById('opp_zero').checked,document.getElementById('opp_spin').value);
+  const c1=p1.length,c2=p2.length,tot=c1*c2;
   const mc=Array.from(document.getElementById('my_c').value.trim())[0]||'',oc=Array.from(document.getElementById('opp_c').value.trim())[0]||'';
   const mk=norm(`${mc}（${FM[document.getElementById('my_f').value]}）`),ol=FM[document.getElementById('opp_f').value];
   const ex=DB.find(d=>d&&norm(d.my)===mk&&d.opp_char===oc&&d.opp_font===ol);
   const box=document.getElementById('dup_box'),btn=document.getElementById('run_btn'),fc=document.getElementById('force_run').checked;
+  let todoHands=c1;
+  if(ex&&!fc&&ex.hands){
+    const doneMap=new Map(ex.hands.map(h=>[`${h.sp}_${(+h.pw).toFixed(2)}_${+h.ang}`,+h.n]));
+    todoHands=p1.filter(a=>{const n=doneMap.get(`${a.sp}_${a.pw.toFixed(2)}_${a.ang}`);return !(n!==undefined&&n>=c2);}).length;
+  }
+  const skipHands=c1-todoHands,skipTot=skipHands*c2,runTot=todoHands*c2;
+  eS=runTot===0?0:Math.max(45,Math.round(40+runTot*0.06));
+  document.getElementById('est_box').innerHTML=`自分 <b>${c1}通り</b> × 相手 <b>${c2}通り</b> ＝ 全 <b>${tot.toLocaleString()}試合</b>`+(skipHands>0&&runTot>0?`<br><span style="color:#4cc9f0">⚡ 既存 ${skipTot.toLocaleString()}試合スキップ → 正味 <b>${runTot.toLocaleString()}試合</b>（約${fmt(eS)}）</span>`:(runTot===0?`<br><span style="color:#ffd166">⏭️ 全 ${tot.toLocaleString()}試合がすでに解析済み（0試合・スキップ）</span>`:`（約${fmt(eS)}）`));
   if(ex&&mc&&oc){
     box.style.display='block';
-    const hasNew=!fc&&tot>ex.total;
-    document.getElementById('dup_text').innerHTML=hasNew?`💡 既存データ（<b>${ex.total}試合</b>）があります。解析済みの手は自動スキップし、<b>未解析の差分のみ追加計算</b>します！`:`⚠️ <b>${ex.my} vs ${ex.opp_char}（${ex.opp_font}）</b>は解析済みです（既存: <b>${ex.total}試合</b>）`;
-    btn.disabled=!fc&&!hasNew;
-    btn.textContent=fc?'🔥 全パターン強制再計算で発射':(hasNew?'➕ 未解析の差分パターンだけ追加解析':'⏭️ 全パターン解析済み（強制チェックで再計算可）');
+    if(fc){
+      document.getElementById('dup_text').innerHTML=`🔥 強制再計算モード：既存の <b>${ex.total}試合</b> を上書きして全 <b>${tot.toLocaleString()}試合</b> を再計算します。`;
+      btn.disabled=false;btn.textContent='🔥 全パターン強制再計算で発射';
+    }else if(runTot===0){
+      document.getElementById('dup_text').innerHTML=`⚠️ <b>${ex.my} vs ${ex.opp_char}（${ex.opp_font}）</b>は要求された全パターンが解析済みです（既存: <b>${ex.total}試合</b>）。`;
+      btn.disabled=true;btn.textContent='⏭️ 全パターン解析済みのためスキップ';
+    }else if(skipTot>0){
+      document.getElementById('dup_text').innerHTML=`💡 一部パターンが解析済みです！既存 <b>${skipTot.toLocaleString()}試合</b> を自動スキップし、<b>未解析の ${runTot.toLocaleString()}試合だけ</b>追加解析して合体します。`;
+      btn.disabled=false;btn.textContent=`➕ 未解析の ${runTot.toLocaleString()}試合だけ追加解析`;
+    }else{
+      document.getElementById('dup_text').innerHTML=`💡 既存データ（<b>${ex.total}試合</b>）より細かい条件のため、全 <b>${tot.toLocaleString()}試合</b> を再計算して更新します。`;
+      btn.disabled=false;btn.textContent='🚀 精密条件でクラウド解析を発射';
+    }
   }else{box.style.display='none';btn.disabled=false;btn.textContent='🚀 この条件でクラウド解析を発射';}
 }
 function fmt(s){const m=Math.floor(s/60),sc=s%60;return(m>0?m+'分':'')+String(sc).padStart(2,'0')+'秒';}
@@ -89,7 +110,7 @@ async function run(){
   const r=await fetch('https://api.github.com/repos/harukiwakatsuki-maker/Mojiblade-db/actions/workflows/analyze.yml/dispatches',{method:'POST',headers:{'Authorization':'token '+tok,'Accept':'application/vnd.github.v3+json'},body:JSON.stringify({ref:'main',inputs:{config:JSON.stringify(cfg)}})});
   if(r.status!==204){msg.textContent='❌ エラー:'+r.status;btn.disabled=false;return;}
   sT=Date.now();if(tId)clearInterval(tId);if(pId)clearInterval(pId);
-  tId=setInterval(()=>{const s=Math.floor((Date.now()-sT)/1000);tmr.textContent='経過:'+fmt(s)+' / 目安:約'+fmt(eS);bar.style.width=Math.min(92,Math.round((s/eS)*88))+'%';},1000);
+  tId=setInterval(()=>{const s=Math.floor((Date.now()-sT)/1000);tmr.textContent='経過:'+fmt(s)+' / 目安:約'+fmt(eS);bar.style.width=Math.min(92,Math.round((s/Math.max(1,eS))*88))+'%';},1000);
   pId=setInterval(async()=>{try{const pr=await fetch('https://api.github.com/repos/harukiwakatsuki-maker/Mojiblade-db/actions/workflows/analyze.yml/runs?per_page=3&t='+Date.now(),{headers:{'Authorization':'token '+tok,'Accept':'application/vnd.github.v3+json'}});const run=((await pr.json()).workflow_runs||[]).find(x=>new Date(x.created_at).getTime()>=dAt);if(!run)return;if(run.status==='queued')msg.textContent='⏳ 待機中...';else if(run.status==='in_progress')msg.textContent='⚙️ 60fps演算中...';else if(run.status==='completed'){clearInterval(pId);if(run.conclusion==='success'){msg.textContent='🔄 反映待機中...';bar.style.width='96%';let n=0;const sId=setInterval(async()=>{n++;await loadDB();if(n>=6){clearInterval(sId);clearInterval(tId);bar.style.width='100%';msg.textContent='🎉 完了！';tmr.textContent='DB更新済み';document.getElementById('q').value=mc;render();}},6000);}else{clearInterval(tId);btn.disabled=false;msg.textContent='⚠️ 異常終了';}}}catch(e){}},7000);
 }
 loadDB();</script></body></html>
