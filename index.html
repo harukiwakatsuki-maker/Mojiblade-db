@@ -14,16 +14,19 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;backgrou
 .card h2{font-size:16px;margin:0 0 10px 0;color:#4cc9f0}
 input,select,button{width:100%;padding:10px;margin:6px 0;border-radius:6px;border:1px solid #444;background:#2a2a2a;color:#fff;font-size:16px;box-sizing:border-box}
 button{background:#e63946;border:none;font-weight:bold;cursor:pointer}
+button:disabled{background:#555;cursor:not-allowed}
 .tok-box{position:relative;display:flex;align-items:center}
 .tok-box input{padding-right:44px}
 .eye-btn{position:absolute;right:8px;width:36px;height:36px;padding:0;margin:0;background:transparent;border:none;font-size:20px;cursor:pointer}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .chip{background:#333;padding:6px 12px;border-radius:16px;font-size:13px;cursor:pointer}
-.chip.sel{background:#4cc9f0;color:#000;font-weight:bold}
 .match-card{background:#252525;border-radius:8px;padding:12px;margin-bottom:10px;border-left:4px solid #4cc9f0}
 .match-title{font-weight:bold;font-size:15px;margin-bottom:6px;display:flex;justify-content:space-between}
 .hand-row{display:flex;justify-content:space-between;font-size:13px;padding:4px 0;border-top:1px solid #333;color:#ddd}
 .win{color:#4cc9f0;font-weight:bold}
+.status-box{margin-top:12px;padding:12px;border-radius:8px;background:#16212e;border:1px solid #2b4c7e;font-size:14px;line-height:1.5;display:none}
+.bar-bg{width:100%;height:8px;background:#222;border-radius:4px;overflow:hidden;margin-top:8px}
+.bar-fill{height:100%;background:#4cc9f0;width:0%;transition:width 0.5s}
 @media(min-width:768px){
   .tabs{display:none}
   .grid{display:grid;grid-template-columns:1.5fr 1fr;gap:18px;align-items:start}
@@ -72,13 +75,16 @@ button{background:#e63946;border:none;font-weight:bold;cursor:pointer}
         <input id="c_tok" type="password" placeholder="ghp_...">
         <button type="button" class="eye-btn" onclick="toggleEye()">👁️</button>
       </div>
-      <button onclick="runCloud()" style="margin-top:10px;padding:12px">🚀 クラウド60fps解析を発射</button>
-      <div id="c_msg" style="margin-top:10px;color:#4cc9f0;font-size:14px"></div>
+      <button id="run_btn" onclick="runCloud()" style="margin-top:10px;padding:12px">🚀 クラウド60fps解析を発射</button>
+      <div id="status_box" class="status-box">
+        <div id="c_msg" style="color:#4cc9f0;font-weight:bold"></div>
+        <div id="c_timer" style="color:#ccc;font-size:13px;margin-top:4px"></div>
+        <div class="bar-bg"><div id="c_bar" class="bar-fill"></div></div>
+      </div>
     </div>
   </div>
-</div>
-<script>
-let DB=[];
+</div><script>
+let DB=[], timerId=null, pollId=null, startTime=0;
 document.getElementById('c_tok').value=localStorage.getItem('gh_tok')||'';
 function toggleEye(){const i=document.getElementById('c_tok');i.type=i.type==='password'?'text':'password';}
 function showTab(id,el){document.querySelectorAll('.card').forEach(c=>c.style.display='none');document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));document.getElementById(id).style.display='block';el.classList.add('active');}
@@ -120,13 +126,48 @@ function render(){
     return `<div class="match-card"><div class="match-title"><span>自分: ${item.my} vs 相手: ${item.opp_char} (${item.opp_font})</span><span style="font-size:12px;color:#aaa">${item.total||0}戦</span></div>${top3||'<div style="font-size:12px;color:#888">該当回転のデータなし</div>'}</div>`;
   }).join('');
 }
+function fmtSec(s){const m=Math.floor(s/60),sec=s%60;return (m>0?m+'分':'')+String(sec).padStart(2,'0')+'秒';}
 async function runCloud(){
-  const tok=document.getElementById('c_tok').value.trim(),ch=Array.from(document.getElementById('c_char').value.trim())[0]||'',ft=document.getElementById('c_font').value,msg=document.getElementById('c_msg');
-  if(!tok||!ch){msg.textContent='トークンと文字を入力してください';return;}
+  const tok=document.getElementById('c_tok').value.trim(),ch=Array.from(document.getElementById('c_char').value.trim())[0]||'',ft=document.getElementById('c_font').value;
+  const box=document.getElementById('status_box'),msg=document.getElementById('c_msg'),tmr=document.getElementById('c_timer'),bar=document.getElementById('c_bar'),btn=document.getElementById('run_btn');
+  if(!tok||!ch){alert('トークンと文字を入力してください');return;}
   localStorage.setItem('gh_tok',tok);
-  msg.textContent='送信中...';
+  box.style.display='block';btn.disabled=true;
+  msg.textContent='🚀 クラウドサーバーへ指令を送信中...';tmr.textContent='';bar.style.width='5%';
   const r=await fetch('https://api.github.com/repos/harukiwakatsuki-maker/Mojiblade-db/actions/workflows/analyze.yml/dispatches',{method:'POST',headers:{'Authorization':'token '+tok,'Accept':'application/vnd.github.v3+json'},body:JSON.stringify({ref:'main',inputs:{char:ch,font:ft}})});
-  if(r.status===204){msg.textContent='✅ 解析発射成功！数分後に「再読込」を押してください';}
-  else{const err=await r.text();msg.textContent='❌ エラー('+r.status+'): '+err;}
+  if(r.status!==204){
+    const err=await r.text();msg.textContent='❌ エラー('+r.status+'): '+err;btn.disabled=false;return;
+  }
+  startTime=Date.now();
+  if(timerId)clearInterval(timerId);if(pollId)clearInterval(pollId);
+  timerId=setInterval(()=>{
+    const sec=Math.floor((Date.now()-startTime)/1000);
+    tmr.textContent='経過時間: '+fmtSec(sec)+'（目安: 約2〜4分）';
+    bar.style.width=Math.min(92,10+Math.floor(sec/2.5))+'%';
+  },1000);
+  msg.textContent='⏳ サーバー起動待機中...（「'+ch+' / '+ft+'」）';
+  pollId=setInterval(async()=>{
+    try{
+      const pr=await fetch('https://api.github.com/repos/harukiwakatsuki-maker/Mojiblade-db/actions/workflows/analyze.yml/runs?per_page=1&t='+Date.now(),{headers:{'Authorization':'token '+tok,'Accept':'application/vnd.github.v3+json'}});
+      const data=await pr.json();
+      const run=(data.workflow_runs||[])[0];
+      if(!run)return;
+      if(run.status==='queued')msg.textContent='⏳ 順番待ち中（サーバー準備中）...';
+      else if(run.status==='in_progress')msg.textContent='⚙️ 60fps物理演算を実行中...';
+      else if(run.status==='completed'){
+        clearInterval(timerId);clearInterval(pollId);btn.disabled=false;
+        const totalSec=Math.floor((Date.now()-startTime)/1000);
+        if(run.conclusion==='success'){
+          bar.style.width='100%';
+          msg.textContent='🎉 解析完了！（所要時間: '+fmtSec(totalSec)+'）';
+          tmr.textContent='最新DBを自動反映しました！';
+          await loadDB();
+          document.getElementById('q').value=ch;document.getElementById('my_font').value=ft;render();
+        }else{
+          msg.textContent='⚠️ 解析が異常終了しました ('+run.conclusion+')';
+        }
+      }
+    }catch(e){}
+  },8000);
 }
 loadDB();</script></body></html>
