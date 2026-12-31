@@ -5,26 +5,24 @@
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#111;color:#eee;margin:0;padding:16px}
 .wrap{max-width:1080px;margin:0 auto}
 .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px}
-.header h1{font-size:20px;margin:0;color:#fff}
+.header h1{font-size:19px;margin:0;color:#fff}
 .tabs{display:flex;gap:8px;margin-bottom:12px}
 .tab{flex:1;padding:10px;text-align:center;background:#222;border-radius:8px;cursor:pointer;font-weight:bold}
 .tab.active{background:#e63946;color:#fff}
 .grid{display:block}
 .card{background:#1e1e1e;padding:16px;border-radius:12px;margin-bottom:14px;border:1px solid #2c2c2c}
 .card h2{font-size:16px;margin:0 0 10px 0;color:#4cc9f0}
-input,select,button{width:100%;padding:10px;margin:6px 0;border-radius:6px;border:1px solid #444;background:#2a2a2a;color:#fff;font-size:15px;box-sizing:border-box}
-button{background:#e63946;border:none;font-weight:bold;cursor:pointer;transition:opacity .2s}
-button:hover{opacity:0.9}
+input,select,button{width:100%;padding:10px;margin:6px 0;border-radius:6px;border:1px solid #444;background:#2a2a2a;color:#fff;font-size:16px;box-sizing:border-box}
+button{background:#e63946;border:none;font-weight:bold;cursor:pointer}
 .tok-box{position:relative;display:flex;align-items:center}
 .tok-box input{padding-right:44px}
 .eye-btn{position:absolute;right:8px;width:36px;height:36px;padding:0;margin:0;background:transparent;border:none;font-size:20px;cursor:pointer}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-.chip{background:#333;padding:6px 12px;border-radius:16px;font-size:13px;cursor:pointer;transition:background .15s}
-.chip:hover{background:#444}
-.list-box{max-height:540px;overflow-y:auto;margin-top:8px}
-.row{display:flex;justify-content:space-between;align-items:center;padding:9px 6px;border-bottom:1px solid #333;font-size:14px}
-.row:hover{background:#262626}
+.chip{background:#333;padding:6px 12px;border-radius:16px;font-size:13px;cursor:pointer}
+.list-box{max-height:520px;overflow-y:auto;margin-top:8px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:10px 6px;border-bottom:1px solid #333;font-size:14px}
 .win{color:#4cc9f0}.lose{color:#f72585}
+pre{background:#000;padding:8px;border-radius:6px;font-size:11px;overflow-x:auto;color:#0f0}
 @media(min-width:768px){
   .tabs{display:none}
   .grid{display:grid;grid-template-columns:1.4fr 1fr;gap:18px;align-items:start}
@@ -33,12 +31,12 @@ button:hover{opacity:0.9}
 </style></head><body>
 <div class="wrap">
   <div class="header">
-    <h1>⚔ 文字ブレード 60fps攻略DB & クラウド解析</h1>
-    <button style="width:auto;padding:8px 14px;background:#333" onclick="loadDB()">🔄 最新DBを再読込</button>
+    <h1>⚔ 文字ブレード 60fps攻略DB</h1>
+    <button style="width:auto;padding:8px 12px;background:#333;font-size:13px" onclick="loadDB()">🔄 再読込</button>
   </div>
   <div class="tabs">
     <div class="tab active" onclick="showTab('db',this)">⚔ 攻略DB検索</div>
-    <div class="tab" onclick="showTab('cloud',this)">☁️ 全自動クラウド解析</div>
+    <div class="tab" onclick="showTab('cloud',this)">☁️ クラウド解析</div>
   </div>
   <div class="grid">
     <div id="db" class="card">
@@ -61,14 +59,18 @@ button:hover{opacity:0.9}
         </select>
       </div>
       <div id="list" class="list-box"></div>
+      <details style="margin-top:12px;font-size:12px;color:#888">
+        <summary>データ構造チェック（表示がおかしい時に開く）</summary>
+        <pre id="raw_sample"></pre>
+      </details>
     </div>
     <div id="cloud" class="card" style="display:none">
       <h2>☁️ 全自動クラウド60fps解析</h2>
       <label style="font-size:13px;color:#ccc">解析する文字 (1文字)</label>
-      <input id="c_char" value="文" maxlength="2">
+      <input id="c_char" value="文">
       <label style="font-size:13px;color:#ccc">書体</label>
       <select id="c_font"><option value="ゴシック">ゴシック</option><option value="明朝体">明朝体</option><option value="POP">POP</option><option value="行書体">行書体</option></select>
-      <label style="font-size:13px;color:#ccc">GitHubトークン (目のマークで確認可能・自動保存)</label>
+      <label style="font-size:13px;color:#ccc">GitHubトークン (目のマークで確認可能)</label>
       <div class="tok-box">
         <input id="c_tok" type="password" placeholder="ghp_...">
         <button type="button" class="eye-btn" onclick="toggleEye()">👁️</button>
@@ -87,7 +89,9 @@ async function loadDB(){
   const r=await fetch('db.json?t='+Date.now());
   DB=await r.json();
   const keys=Object.keys(DB);
-  document.getElementById('db_stat').textContent='登録データ総数: '+keys.length+'件'+(keys.length?' (例: '+keys[0]+')':' → クラウド解析を発射すると自動で増えます');
+  document.getElementById('db_stat').textContent='登録データ総数: '+keys.length+'件';
+  const sample={};keys.slice(0,3).forEach(k=>sample[k]=DB[k]);
+  document.getElementById('raw_sample').textContent=JSON.stringify(sample,null,2);
   const chars=new Set();
   keys.forEach(k=>{const p=k.split(/[_|\-\/]/);if(p.length>=2)chars.add(p[0]+'_'+p[1]);else if(p[0])chars.add(p[0]+'_');});
   const cel=document.getElementById('chips');cel.innerHTML='';
@@ -107,12 +111,27 @@ function render(){
     if(!k.includes(q))continue;
     if(mf!=='ALL'&&!k.includes(mf))continue;
     if(rot!=='ALL'&&!k.includes(rot))continue;
-    const w=v.w??v.win??0,l=v.l??v.lose??0,total=w+l;
-    const rate=total?Math.round((w/total)*100):0;
-    rows.push({k,w,l,rate});
+    let w=0,l=0,d=0;
+    if(typeof v==='object'&&v!==null){
+      w=v.w??v.win??v.wins??0;
+      l=v.l??v.lose??v.losses??0;
+      d=v.d??v.draw??v.draws??0;
+    }
+    const total=w+l+d;
+    const rate=(w+l)?Math.round((w/(w+l))*100):0;
+    rows.push({k,w,l,d,total,rate,raw:JSON.stringify(v)});
   }
   rows.sort((a,b)=>b.rate-a.rate);
-  el.innerHTML=rows.map(r=>`<div class="row"><span>${r.k}</span><b class="${r.rate>=50?'win':'lose'}">${r.rate}% (${r.w}勝${r.l}敗)</b></div>`).join('')||'<div style="color:#888;padding:10px 0">該当データなし</div>';
+  el.innerHTML=rows.map(r=>`<div class="row"><span>${r.k}</span><b class="${r.rate>=50?'win':'lose'}">${r.total?r.rate+'% ('+r.w+'勝'+r.l+'敗'+(r.d?r.d+'分':'')+')':r.raw}</b></div>`).join('')||'<div style="color:#888;padding:10px 0">該当データなし</div>';
 }
-async function runCloud(){const tok=document.getElementById('c_tok').value.trim(),ch=document.getElementById('c_char').value.trim(),ft=document.getElementById('c_font').value,msg=document.getElementById('c_msg');if(!tok||!ch){msg.textContent='トークンと文字を入力してください';return;}localStorage.setItem('gh_tok',tok);msg.textContent='送信中...';const r=await fetch('https://api.github.com/repos/harukiwakatsuki-maker/Mojiblade-db/actions/workflows/analyze.yml/dispatches',{method:'POST',headers:{'Authorization':'token '+tok,'Accept':'application/vnd.github.v3+json'},body:JSON.stringify({ref:'main',inputs:{char:ch,font:ft}})});msg.textContent=r.status===204?'✅ 解析発射成功！数分後に右上の「最新DBを再読込」を押してください':'❌ エラー: '+r.status;}
+async function runCloud(){
+  const tok=document.getElementById('c_tok').value.trim(),ch=Array.from(document.getElementById('c_char').value.trim())[0]||'',ft=document.getElementById('c_font').value,msg=document.getElementById('c_msg');
+  if(!tok||!ch){msg.textContent='トークンと文字を入力してください';return;}
+  localStorage.setItem('gh_tok',tok);
+  msg.textContent='送信中...';
+  const url="https://api."+"https://github.com";
+  const r=await fetch(url,{method:'POST',headers:{'Authorization':'token '+tok,'Accept':'application/vnd.github.v3+json'},body:JSON.stringify({ref:'main',inputs:{char:ch,font:ft}})});
+  if(r.status===204){msg.textContent='✅ 解析発射成功！数分後に「再読込」を押してください';}
+  else{const err=await r.text();msg.textContent='❌ エラー('+r.status+'): '+err;}
+}
 loadDB();</script></body></html>
