@@ -9,16 +9,34 @@ body{font-family:sans-serif;background:#111;color:#eee;margin:0;padding:12px}
 .card{background:#1e1e1e;padding:14px;border-radius:10px;margin-bottom:12px}
 input,select,button{width:100%;padding:10px;margin:6px 0;border-radius:6px;border:1px solid #444;background:#2a2a2a;color:#fff;font-size:16px;box-sizing:border-box}
 button{background:#e63946;border:none;font-weight:bold;cursor:pointer}
-.row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #333}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{background:#333;padding:6px 10px;border-radius:16px;font-size:13px;cursor:pointer}
+.row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #333;font-size:14px}
+.win{color:#4cc9f0}.lose{color:#f72585}
 </style></head><body>
 <div class="tabs">
   <div class="tab active" onclick="showTab('db',this)">⚔ 攻略DB検索</div>
   <div class="tab" onclick="showTab('cloud',this)">☁️ 全自動クラウド解析</div>
 </div>
 <div id="db" class="card">
-  <input id="q" placeholder="自分の文字を入力 (例: 文)" oninput="render()">
-  <select id="rot" onchange="render()"><option value="ALL">全回転</option><option value="L">自分: 左回転</option><option value="R">自分: 右回転</option></select>
-  <div id="list">読み込み中...</div>
+  <div style="font-size:12px;color:#aaa">登録済みキャラ（タップで即表示）:</div>
+  <div id="chips" class="chips">読み込み中...</div>
+  <div style="display:flex;gap:6px">
+    <input id="q" placeholder="自分の文字 (例: 文)" oninput="render()" style="flex:1">
+    <select id="my_font" onchange="render()" style="flex:1">
+      <option value="ALL">全書体</option>
+      <option value="ゴシック">ゴシック</option>
+      <option value="明朝体">明朝体</option>
+      <option value="POP">POP</option>
+      <option value="行書体">行書体</option>
+    </select>
+  </div>
+  <select id="rot" onchange="render()">
+    <option value="ALL">全回転</option>
+    <option value="L">自分: 左回転</option>
+    <option value="R">自分: 右回転</option>
+  </select>
+  <div id="list" style="margin-top:8px"></div>
 </div>
 <div id="cloud" class="card" style="display:none">
   <label>解析する文字 (1文字)</label><input id="c_char" value="文" maxlength="2">
@@ -31,7 +49,41 @@ button{background:#e63946;border:none;font-weight:bold;cursor:pointer}
 let DB={};
 document.getElementById('c_tok').value=localStorage.getItem('gh_tok')||'';
 function showTab(id,el){document.querySelectorAll('.card').forEach(c=>c.style.display='none');document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));document.getElementById(id).style.display='block';el.classList.add('active');}
-async function loadDB(){const r=await fetch('db.json?t='+Date.now());DB=await r.json();render();}
-function render(){const q=document.getElementById('q').value.trim(),rot=document.getElementById('rot').value,el=document.getElementById('list');if(!q){el.innerHTML='文字を入力してください';return;}let html='';for(const[k,v]of Object.entries(DB)){if(k.startsWith(q+'_')){if(rot!=='ALL'&&!k.includes('_'+rot+'_'))continue;const rate=Math.round((v.w/(v.w+v.l||1))*100);html+=`<div class="row"><span>${k}</span><b>${rate}% (${v.w}勝${v.l}敗)</b></div>`;}}el.innerHTML=html||'データなし';}
+async function loadDB(){
+  const r=await fetch('db.json?t='+Date.now());
+  DB=await r.json();
+  const chars=new Set();
+  Object.keys(DB).forEach(k=>{const p=k.split('_');if(p.length>=2)chars.add(p[0]+'_'+p[1]);});
+  const cel=document.getElementById('chips');
+  cel.innerHTML='';
+  chars.forEach(cf=>{
+    const[c,f]=cf.split('_');
+    const b=document.createElement('span');
+    b.className='chip';b.textContent=c+'('+f+')';
+    b.onclick=()=>{document.getElementById('q').value=c;document.getElementById('my_font').value=f;render();};
+    cel.appendChild(b);
+  });
+  if(chars.size===0)cel.textContent='まだデータがありません';
+  render();
+}
+function render(){
+  const q=document.getElementById('q').value.trim();
+  const mf=document.getElementById('my_font').value;
+  const rot=document.getElementById('rot').value;
+  const el=document.getElementById('list');
+  if(!q){el.innerHTML='上の登録キャラをタップするか、文字を入力してください';return;}
+  let rows=[];
+  for(const[k,v]of Object.entries(DB)){
+    const p=k.split('_');
+    if(p[0]!==q)continue;
+    if(mf!=='ALL'&&p[1]!==mf)continue;
+    if(rot!=='ALL'&&p[2]!==rot)continue;
+    const total=(v.w||0)+(v.l||0);
+    const rate=total?Math.round((v.w/total)*100):0;
+    rows.push({k,v,rate});
+  }
+  rows.sort((a,b)=>b.rate-a.rate);
+  el.innerHTML=rows.map(r=>`<div class="row"><span>${r.k}</span><b class="${r.rate>=50?'win':'lose'}">${r.rate}% (${r.v.w||0}勝${r.v.l||0}敗)</b></div>`).join('')||'該当データなし';
+}
 async function runCloud(){const tok=document.getElementById('c_tok').value.trim(),ch=document.getElementById('c_char').value.trim(),ft=document.getElementById('c_font').value,msg=document.getElementById('c_msg');if(!tok||!ch){msg.textContent='トークンと文字を入力してください';return;}localStorage.setItem('gh_tok',tok);msg.textContent='送信中...';const r=await fetch('https://api.github.com/repos/harukiwakatsuki-maker/Mojiblade-db/actions/workflows/analyze.yml/dispatches',{method:'POST',headers:{'Authorization':'token '+tok,'Accept':'application/vnd.github.v3+json'},body:JSON.stringify({ref:'main',inputs:{char:ch,font:ft}})});msg.textContent=r.status===204?'✅ 解析発射成功！数分後にDBへ自動反映されます':'❌ エラー: '+r.status;}
 loadDB();</script></body></html>
