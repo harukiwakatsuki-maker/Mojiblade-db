@@ -15,10 +15,20 @@ async def main():
     cfg = json.loads(sys.argv[1])
     my_c, my_f = cfg['my_c'][0], cfg['my_f']
     opp_c, opp_f = cfg['opp_c'][0], cfg['opp_f']
+    force = bool(cfg.get('force', False))
     my_lbl, opp_lbl = F_MAP.get(my_f, my_f), F_MAP.get(opp_f, opp_f)
     p1_c = combos(int(cfg['my_deg']), int(cfg['my_lv']), bool(cfg['my_zero']), cfg['my_spin'])
     p2_c = combos(int(cfg['opp_deg']), int(cfg['opp_lv']), bool(cfg['opp_zero']), cfg['opp_spin'])
     tasks = [(a, b) for a in p1_c for b in p2_c]
+
+    db = json.load(open('db.json', encoding='utf-8')) if os.path.exists('db.json') else []
+    my_key = f'{my_c}（{my_lbl}）'
+    if not force:
+        existing = [d for d in db if d.get('my')==my_key and d.get('opp_char')==opp_c and d.get('opp_font')==opp_lbl]
+        if existing and existing[0].get('total', 0) >= len(tasks):
+            print(f'Skip: {my_key} vs {opp_c}({opp_lbl}) already exists with {existing[0].get("total")} battles.')
+            return
+
     logs = []
     async with async_playwright() as p:
         br = await p.chromium.launch(headless=True, args=['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-webgl'])
@@ -31,7 +41,6 @@ async def main():
             res = await pg.evaluate(f"()=>{{const{{Battle,canonicalRankedActions,p1,p2}}=window._sim;return {jp}.map(m=>{{const b=new Battle([p1,p2],undefined,{{stageId:'standard',timeLimit:45,topSize:1,faceOpponent:true}});b.faceOpponent();b.launchPair(canonicalRankedActions([{{angle:m.a1*Math.PI/180,power:m.p1,spinDirection:m.s1}},{{angle:m.a2*Math.PI/180,power:m.p2,spinDirection:m.s2}}]));let st=0;while(!b.result&&st<2700){{b.advance(1/60);st++;b.events.splice(0);}}const r=b.result||{{winner:null}};b.dispose();return{{s1:m.s1,p1:m.p1,a1:m.a1,s2:m.s2,p2:m.p2,a2:m.a2,w:r.winner}};}});}}")
             logs.extend(res)
         await br.close()
-    db = json.load(open('db.json', encoding='utf-8')) if os.path.exists('db.json') else []
     def summarize(raw_logs, mc, ml, oc, ol, flip=False):
         rows = []
         for x in raw_logs:
