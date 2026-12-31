@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>文字ブレード 60fps攻略DB v4.8</title><style>
+<title>文字ブレード 60fps攻略DB v4.9</title><style>
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#111;color:#eee;margin:0;padding:12px}.wrap{max-width:1200px;margin:0 auto}
 .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.header h1{font-size:18px;margin:0;display:flex;align-items:center;gap:8px}
 .ver{background:#4cc9f0;color:#000;font-size:11px;padding:2px 8px;border-radius:10px;font-weight:bold}
@@ -21,7 +21,7 @@ button.primary{background:#e63946;border:none;font-weight:bold;cursor:pointer;pa
 .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:99;padding:12px;overflow-y:auto}
 .m-inner{background:#1e1e1e;max-width:480px;margin:16px auto;padding:14px;border-radius:12px;border:1px solid #444}
 @media(min-width:860px){.tabs{display:none}.grid{display:grid;grid-template-columns:1.35fr 1fr;gap:16px;align-items:start}.card{display:block!important}}
-</style><link rel="stylesheet" href="https://tsukuruum.pages.dev/games/moji-blade/style.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@900&family=Noto+Serif+JP:wght@900&family=M+PLUS+Rounded+1c:wght@900&family=Yuji+Syuku&display=swap"></head><body><div class="wrap"><div class="header"><h1>⚔ 文字ブレード 60fps攻略DB <span class="ver">v4.8</span></h1><button style="width:auto;padding:6px 12px;background:#333;font-size:12px;border:none;border-radius:6px" onclick="loadDB()">🔄 DB再読込</button></div>
+</style><link rel="stylesheet" href="https://tsukuruum.pages.dev/games/moji-blade/style.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@900&family=Noto+Serif+JP:wght@900&family=M+PLUS+Rounded+1c:wght@900&family=Yuji+Syuku&display=swap"></head><body><div class="wrap"><div class="header"><h1>⚔ 文字ブレード 60fps攻略DB <span class="ver">v4.9</span></h1><button style="width:auto;padding:6px 12px;background:#333;font-size:12px;border:none;border-radius:6px" onclick="loadDB()">🔄 DB再読込</button></div>
 <div class="tabs"><div class="tab active" onclick="showTab('db',this)">⚔ 攻略DB検索・AI解説</div><div class="tab" onclick="showTab('cloud',this)">☁️ 並列クラウド解析</div></div>
 <div class="grid"><div id="db" class="card"><h2>⚔ 攻略DB検索 ＆ 盤面・AI解説</h2><div id="db_stat" style="font-size:12px;color:#aaa">読み込み中...</div><div id="chips" class="chips"></div>
 <div class="row2"><div><label>🔵 自分の文字</label><input id="q_my" class="one-ch" placeholder="例: 文"></div><div><label>書体</label><select id="f_my" onchange="render()"><option value="ALL">全書体</option><option value="ゴシック">ゴシック</option><option value="明朝体">明朝体</option><option value="POP体">POP体</option><option value="行書体">行書体</option></select></div></div>
@@ -133,8 +133,18 @@ async function askAI(){
   localStorage.setItem('free_ai_key',key);
   out.textContent='🎙️ 70B大型AI解説員が全データを解析中...';
   const isOr=key.startsWith('sk-or-');
-  const ep=isOr?"".concat("https://","openrouter",".ai/api/v1/chat/completions"):"".concat("https://","api.groq",".com/openai/v1/chat/completions");
-  const model=isOr?"meta-llama/llama-3.3-70b-instruct:free":"llama-3.3-70b-versatile";
+  const baseApi=isOr?"".concat("https://","openrouter",".ai/api/v1"):"".concat("https://","api.groq",".com/openai/v1");
+  const ep=baseApi+"/chat/completions";
+  let model=isOr?"openrouter/free":"llama-3.1-8b-instant";
+  if(!isOr){
+    try{
+      const mr=await fetch(baseApi+"/models",{headers:{'Authorization':'Bearer '+key}});
+      const mList=((await mr.json()).data||[]).map(x=>x.id).filter(id=>!id.includes('whisper')&&!id.includes('guard')&&!id.includes('tts'));
+      const pick=['llama-3.3-70b','llama-4','qwen','deepseek','gemma','llama-3.1-70b','mixtral','llama-3.1-8b'].find(k=>mList.some(id=>id.toLowerCase().includes(k)));
+      if(pick)model=mList.find(id=>id.toLowerCase().includes(pick));
+      else if(mList.length)model=mList[0];
+    }catch(e){}
+  }
   const sorted=[...curFlat].sort((a,b)=>b.w-a.w);
   const top5=sorted.slice(0,5).map(h=>`${h.sp}/強${h.pw}/角${h.ang}°:勝率${h.w}%(対左${h.vl}%,対右${h.vr}%)`).join(' / ');
   const bot3=sorted.slice(-3).map(h=>`${h.sp}/強${h.pw}/角${h.ang}°:勝率${h.w}%`).join(' / ');
@@ -144,7 +154,7 @@ async function askAI(){
     const r=await fetch(ep,{method:'POST',headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model,messages:[{role:'user',content:prompt}],temperature:0.6,max_tokens:350})});
     const d=await r.json();
     if(d.error){out.textContent='❌ APIエラー: '+(d.error.message||JSON.stringify(d.error));return;}
-    out.innerHTML='🎙️ <b>【AI解説員（Llama 3.3 70B）の戦術解説】</b><br>'+(((d.choices||[])[0]||{}).message?.content||'応答なし').replace(/\n/g,'<br>');
+    out.innerHTML='🎙️ <b>【AI解説員（'+model+'）の戦術解説】</b><br>'+(((d.choices||[])[0]||{}).message?.content||'応答なし').replace(/\n/g,'<br>');
   }catch(e){out.textContent='❌ 通信エラー: '+e.message;}
 }
 function openSim(h){curSim=h;document.getElementById('sim_modal').style.display='block';document.getElementById('m_title').textContent=`⚔ ${h.my} vs ${h.opp_char}（${h.opp_font}）`;document.getElementById('m_info').textContent=`自分: ${h.sp} / 強さ${h.pw} / 角度${h.ang}° （統計勝率 ${h.w}%）`;replaySim();}
