@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>文字ブレード 60fps攻略DB v5.3</title><style>
+<title>文字ブレード 60fps攻略DB v5.4</title><style>
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#111;color:#eee;margin:0;padding:12px}.wrap{max-width:1200px;margin:0 auto}
 .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.header h1{font-size:18px;margin:0;display:flex;align-items:center;gap:8px}
 .ver{background:#4cc9f0;color:#000;font-size:11px;padding:2px 8px;border-radius:10px;font-weight:bold}
@@ -21,7 +21,7 @@ button.primary{background:#e63946;border:none;font-weight:bold;cursor:pointer;pa
 .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:99;padding:12px;overflow-y:auto}
 .m-inner{background:#1e1e1e;max-width:480px;margin:16px auto;padding:14px;border-radius:12px;border:1px solid #444}
 @media(min-width:860px){.tabs{display:none}.grid{display:grid;grid-template-columns:1.35fr 1fr;gap:16px;align-items:start}.card{display:block!important}}
-</style><link rel="stylesheet" href="https://tsukuruum.pages.dev/games/moji-blade/style.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@900&family=Noto+Serif+JP:wght@900&family=M+PLUS+Rounded+1c:wght@900&family=Yuji+Syuku&display=swap"></head><body><div class="wrap"><div class="header"><h1>⚔ 文字ブレード 60fps攻略DB <span class="ver">v5.3</span></h1><button style="width:auto;padding:6px 12px;background:#333;font-size:12px;border:none;border-radius:6px" onclick="loadDB()">🔄 DB再読込</button></div>
+</style><link rel="stylesheet" href="https://tsukuruum.pages.dev/games/moji-blade/style.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@900&family=Noto+Serif+JP:wght@900&family=M+PLUS+Rounded+1c:wght@900&family=Yuji+Syuku&display=swap"></head><body><div class="wrap"><div class="header"><h1>⚔ 文字ブレード 60fps攻略DB <span class="ver">v5.4</span></h1><button style="width:auto;padding:6px 12px;background:#333;font-size:12px;border:none;border-radius:6px" onclick="loadDB()">🔄 DB再読込</button></div>
 <div class="tabs"><div class="tab active" onclick="showTab('db',this)">⚔ 攻略DB検索・AI解説</div><div class="tab" onclick="showTab('cloud',this)">☁️ 並列クラウド解析</div></div>
 <div class="grid"><div id="db" class="card"><h2>⚔ 攻略DB検索 ＆ 盤面・AI解説</h2><div id="db_stat" style="font-size:12px;color:#aaa">読み込み中...</div><div id="chips" class="chips"></div>
 <div class="row2"><div><label>🔵 自分の文字</label><input id="q_my" class="one-ch" placeholder="例: 文"></div><div><label>書体</label><select id="f_my" onchange="render()"><option value="ALL">全書体</option><option value="ゴシック">ゴシック</option><option value="明朝体">明朝体</option><option value="POP体">POP体</option><option value="行書体">行書体</option></select></div></div>
@@ -174,7 +174,30 @@ async function askAI(isFollow=false){
     document.getElementById('ai_chat_box').style.display='flex';
   }catch(e){out.innerHTML+='<div style="color:#ff758f">❌ 通信エラー: '+e.message+'</div>';}
 }
-function openSim(h){curSim=h;document.getElementById('sim_modal').style.display='block';document.getElementById('m_title').textContent=`⚔ ${h.my} vs ${h.opp_char}（${h.opp_font}）`;document.getElementById('m_info').textContent=`自分: ${h.sp} / 強さ${h.pw} / 角度${h.ang}° （統計勝率 ${h.w}%）`;replaySim();}
+function openSim(h){
+  curSim=h;document.getElementById('sim_modal').style.display='block';
+  document.getElementById('m_title').textContent=`⚔ ${h.my} vs ${h.opp_char}（${h.opp_font}）`;
+  document.getElementById('m_info').textContent=`自分: ${h.sp} / 強さ${h.pw} / 角度${h.ang}° （統計勝率 ${h.w}%）`;
+  const mc=Array.from(h.my)[0]||'', mfLabel=['ゴシック','明朝体','POP体','POP','行書体'].find(f=>h.my.includes(f))||'';
+  const oppKey=norm(`${h.opp_char}（${h.opp_font}）`);
+  const oppRec=DB.find(d=>d&&norm(d.my)===oppKey&&d.opp_char===mc&&(!mfLabel||d.opp_font.includes(mfLabel.replace('体',''))));
+  const oppHands=(oppRec&&oppRec.hands&&oppRec.hands.length)?oppRec.hands:[];
+  const pws=oppHands.length?[...new Set(oppHands.map(x=>+x.pw))].sort((a,b)=>a-b):[0.2,0.6,1];
+  const angs=oppHands.length?[...new Set(oppHands.map(x=>+x.ang))].sort((a,b)=>a-b):[-120,-60,0,60,120];
+  document.getElementById('m_opw').innerHTML=pws.map(p=>`<option value="${p}">${p===0?'0 (その場)':p.toFixed(2).replace(/\.00$/,'')}</option>`).join('');
+  document.getElementById('m_oang').innerHTML=angs.map(a=>`<option value="${a}">${a}°</option>`).join('');
+  if(oppHands.length){
+    const bestOpp=[...oppHands].sort((a,b)=>(b.w-a.w)||(a.l-b.l))[0];
+    document.getElementById('m_osp').value=bestOpp.sp==='左回転'?'1':'-1';
+    document.getElementById('m_opw').value=String(+bestOpp.pw);
+    document.getElementById('m_oang').value=String(+bestOpp.ang);
+  }else{
+    document.getElementById('m_osp').value='1';
+    document.getElementById('m_opw').value=String(pws.includes(1)?1:pws[pws.length-1]);
+    document.getElementById('m_oang').value=String(angs.includes(0)?0:angs[0]);
+  }
+  replaySim();
+}
 function closeSim(){document.getElementById('sim_modal').style.display='none';if(simAnim)cancelAnimationFrame(simAnim);}
 async function replaySim(){
   if(!curSim)return;if(simAnim)cancelAnimationFrame(simAnim);
