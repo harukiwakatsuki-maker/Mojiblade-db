@@ -34,6 +34,7 @@ button.primary:disabled{background:#555;cursor:not-allowed}
 .hand-row{display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-top:1px solid #333;color:#ddd}
 .win{color:#4cc9f0;font-weight:bold}
 .est-panel{background:#16212e;border:1px solid #2b4c7e;border-radius:8px;padding:9px;margin-bottom:8px;text-align:center;font-size:13px;color:#90e0ef}
+.dup-warn{background:#2e2412;border:1px solid #f4a261;color:#ffd166;border-radius:8px;padding:9px;margin-bottom:8px;font-size:12px;display:none}
 .status-box{margin-top:10px;padding:10px;border-radius:8px;background:#16212e;border:1px solid #2b4c7e;font-size:13px;display:none}
 .bar-bg{width:100%;height:8px;background:#222;border-radius:4px;overflow:hidden;margin-top:6px}
 .bar-fill{height:100%;background:#4cc9f0;width:0%;transition:width 0.5s}
@@ -65,8 +66,8 @@ button.primary:disabled{background:#555;cursor:not-allowed}
       <div class="sub-box">
         <div class="sub-title">🔵 自分の設定（1P）</div>
         <div class="row2">
-          <div><label>文字 (1文字)</label><input id="my_c" value="文"></div>
-          <div><label>書体</label><select id="my_f"><option value="gothic">ゴシック</option><option value="mincho">明朝体</option><option value="pop">POP体</option><option value="gyosho">行書体</option></select></div>
+          <div><label>文字 (1文字)</label><input id="my_c" value="文" oninput="calcTotal()"></div>
+          <div><label>書体</label><select id="my_f" onchange="calcTotal()"><option value="gothic">ゴシック</option><option value="mincho">明朝体</option><option value="pop">POP体</option><option value="gyosho">行書体</option></select></div>
         </div>
         <div class="row3">
           <div><label>回転方向</label><select id="my_spin" onchange="calcTotal()"><option value="both">左右両方</option><option value="left">左のみ</option><option value="right">右のみ</option></select></div>
@@ -78,8 +79,8 @@ button.primary:disabled{background:#555;cursor:not-allowed}
       <div class="sub-box">
         <div class="sub-title" style="color:#ff758f">🔴 相手の設定（2P）</div>
         <div class="row2">
-          <div><label>文字 (1文字)</label><input id="opp_c" value="字"></div>
-          <div><label>書体</label><select id="opp_f"><option value="gothic">ゴシック</option><option value="mincho">明朝体</option><option value="pop">POP体</option><option value="gyosho">行書体</option></select></div>
+          <div><label>文字 (1文字)</label><input id="opp_c" value="字" oninput="calcTotal()"></div>
+          <div><label>書体</label><select id="opp_f" onchange="calcTotal()"><option value="gothic">ゴシック</option><option value="mincho">明朝体</option><option value="pop">POP体</option><option value="gyosho">行書体</option></select></div>
         </div>
         <div class="row3">
           <div><label>回転方向</label><select id="opp_spin" onchange="calcTotal()"><option value="both">左右両方</option><option value="left">左のみ</option><option value="right">右のみ</option></select></div>
@@ -89,6 +90,10 @@ button.primary:disabled{background:#555;cursor:not-allowed}
         <label class="chk-label"><input type="checkbox" id="opp_zero" onchange="calcTotal()"> 「0（その場置き）」を含める</label>
       </div>
       <div id="est_box" class="est-panel"></div>
+      <div id="dup_box" class="dup-warn">
+        <div id="dup_text"></div>
+        <label class="chk-label" style="color:#fff;margin-top:6px"><input type="checkbox" id="force_run" onchange="calcTotal()"> すでに解析済みでも強制的に再解析して上書きする</label>
+      </div>
       <label>GitHubトークン (目のマークで確認可能)</label>
       <div class="tok-box"><input id="c_tok" type="password" placeholder="ghp_..."><button type="button" class="eye-btn" onclick="toggleEye()">👁️</button></div>
       <button id="run_btn" class="primary" onclick="runCloud()" style="margin-top:8px;padding:12px">🚀 この条件でクラウド解析を発射</button>
@@ -97,16 +102,32 @@ button.primary:disabled{background:#555;cursor:not-allowed}
   </div>
 </div><script>
 let DB=[], timerId=null, pollId=null, startTime=0, estSec=120;
+const F_MAP={gothic:'ゴシック',mincho:'明朝体',pop:'POP体',gyosho:'行書体'};
 document.getElementById('c_tok').value=localStorage.getItem('gh_tok')||'';
 function toggleEye(){const i=document.getElementById('c_tok');i.type=i.type==='password'?'text':'password';}
 function showTab(id,el){document.querySelectorAll('.card').forEach(c=>c.style.display='none');document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));document.getElementById(id).style.display='block';el.classList.add('active');}
 function applyPreset(deg,lv,zero){['my_','opp_'].forEach(p=>{document.getElementById(p+'deg').value=String(deg);document.getElementById(p+'lv').value=String(lv);document.getElementById(p+'zero').checked=zero;document.getElementById(p+'spin').value='both';});calcTotal();}
 function countCombos(deg,lv,zero,spin){const cnt=Math.max(1,Math.round(360/deg));const sp=spin==='both'?2:1;return zero?sp*(1+Math.max(0,lv-1)*cnt):sp*(lv*cnt);}
+function findExisting(my_c,my_f,opp_c,opp_f){
+  const myKey=`${my_c}（${F_MAP[my_f]||my_f}）`,oppLbl=F_MAP[opp_f]||opp_f;
+  return DB.find(d=>d&&d.my===myKey&&d.opp_char===opp_c&&d.opp_font===oppLbl);
+}
 function calcTotal(){
   const c1=countCombos(+document.getElementById('my_deg').value,+document.getElementById('my_lv').value,document.getElementById('my_zero').checked,document.getElementById('my_spin').value);
   const c2=countCombos(+document.getElementById('opp_deg').value,+document.getElementById('opp_lv').value,document.getElementById('opp_zero').checked,document.getElementById('opp_spin').value);
   const total=c1*c2;estSec=Math.max(55,Math.round(45+total*0.06));
   document.getElementById('est_box').innerHTML=`自分 <b>${c1}通り</b> × 相手 <b>${c2}通り</b> ＝ 合計 <b>${total.toLocaleString()}試合</b><br>⏱ 予想待ち時間: 約<b>${fmtSec(estSec)}</b>`;
+  const my_c=Array.from(document.getElementById('my_c').value.trim())[0]||'',opp_c=Array.from(document.getElementById('opp_c').value.trim())[0]||'';
+  const ex=findExisting(my_c,document.getElementById('my_f').value,opp_c,document.getElementById('opp_f').value);
+  const dupBox=document.getElementById('dup_box'),btn=document.getElementById('run_btn'),force=document.getElementById('force_run').checked;
+  if(ex&&my_c&&opp_c){
+    dupBox.style.display='block';
+    document.getElementById('dup_text').innerHTML=`⚠️ <b>${ex.my} vs ${ex.opp_char}（${ex.opp_font}）</b>はすでに解析済みです（既存: <b>${ex.total}試合</b>）。無駄な再計算をスキップします。`;
+    btn.disabled=!force&&ex.total>=total;
+    btn.textContent=(!force&&ex.total>=total)?'⏭️ 解析済みのためスキップ（強制実行にチェックで上書き可）':'🚀 上書きでクラウド解析を発射';
+  }else{
+    dupBox.style.display='none';btn.disabled=false;btn.textContent='🚀 この条件でクラウド解析を発射';
+  }
 }
 function fmtSec(s){const m=Math.floor(s/60),sec=s%60;return (m>0?m+'分':'')+String(sec).padStart(2,'0')+'秒';}
 async function loadDB(){
@@ -119,7 +140,7 @@ async function loadDB(){
     const b=document.createElement('span');b.className='chip';b.textContent=m;
     b.onclick=()=>{document.getElementById('q').value=Array.from(m)[0]||'';document.getElementById('my_font').value=['ゴシック','明朝体','POP','行書体'].find(f=>m.includes(f))||'ALL';render();};
     cel.appendChild(b);
-  });render();
+  });render();calcTotal();
 }
 function render(){
   const q=document.getElementById('q').value.trim(),mf=document.getElementById('my_font').value,rot=document.getElementById('rot').value,el=document.getElementById('list');
@@ -136,9 +157,8 @@ async function runCloud(){
   const tok=document.getElementById('c_tok').value.trim(),my_c=Array.from(document.getElementById('my_c').value.trim())[0]||'',opp_c=Array.from(document.getElementById('opp_c').value.trim())[0]||'';
   if(!tok||!my_c||!opp_c){alert('トークンと自分・相手の文字を入力してください');return;}
   localStorage.setItem('gh_tok',tok);
-  const prevCount=DB.length;
   const dispatchAt=Date.now()-5000;
-  const cfg={my_c,my_f:document.getElementById('my_f').value,my_spin:document.getElementById('my_spin').value,my_lv:+document.getElementById('my_lv').value,my_zero:document.getElementById('my_zero').checked,my_deg:+document.getElementById('my_deg').value,opp_c,opp_f:document.getElementById('opp_f').value,opp_spin:document.getElementById('opp_spin').value,opp_lv:+document.getElementById('opp_lv').value,opp_zero:document.getElementById('opp_zero').checked,opp_deg:+document.getElementById('opp_deg').value};
+  const cfg={my_c,my_f:document.getElementById('my_f').value,my_spin:document.getElementById('my_spin').value,my_lv:+document.getElementById('my_lv').value,my_zero:document.getElementById('my_zero').checked,my_deg:+document.getElementById('my_deg').value,opp_c,opp_f:document.getElementById('opp_f').value,opp_spin:document.getElementById('opp_spin').value,opp_lv:+document.getElementById('opp_lv').value,opp_zero:document.getElementById('opp_zero').checked,opp_deg:+document.getElementById('opp_deg').value,force:document.getElementById('force_run').checked};
   const box=document.getElementById('status_box'),msg=document.getElementById('c_msg'),tmr=document.getElementById('c_timer'),bar=document.getElementById('c_bar'),btn=document.getElementById('run_btn');
   box.style.display='block';btn.disabled=true;msg.textContent='🚀 指令を送信中...';tmr.textContent='';bar.style.width='5%';
   const r=await fetch('https://api.github.com/repos/harukiwakatsuki-maker/Mojiblade-db/actions/workflows/analyze.yml/dispatches',{method:'POST',headers:{'Authorization':'token '+tok,'Accept':'application/vnd.github.v3+json'},body:JSON.stringify({ref:'main',inputs:{config:JSON.stringify(cfg)}})});
@@ -149,28 +169,21 @@ async function runCloud(){
   pollId=setInterval(async()=>{
     try{
       const pr=await fetch('https://api.github.com/repos/harukiwakatsuki-maker/Mojiblade-db/actions/workflows/analyze.yml/runs?per_page=3&t='+Date.now(),{headers:{'Authorization':'token '+tok,'Accept':'application/vnd.github.v3+json'}});
-      const runs=(await pr.json()).workflow_runs||[];
-      const run=runs.find(x=>new Date(x.created_at).getTime()>=dispatchAt);
-      if(!run)return;
+      const run=((await pr.json()).workflow_runs||[]).find(x=>new Date(x.created_at).getTime()>=dispatchAt);if(!run)return;
       if(run.status==='queued')msg.textContent='⏳ 順番待ち中...';
       else if(run.status==='in_progress')msg.textContent='⚙️ 60fps物理演算を実行中...';
       else if(run.status==='completed'){
         clearInterval(pollId);
         if(run.conclusion==='success'){
-          msg.textContent='🔄 サイト反映を待機中（あと約20〜30秒）...';bar.style.width='96%';
+          msg.textContent='🔄 サイト反映を待機中...';bar.style.width='96%';
           let tries=0;
           const syncId=setInterval(async()=>{
             tries++;await loadDB();
-            if(DB.length>prevCount||tries>=8){
-              clearInterval(syncId);clearInterval(timerId);btn.disabled=false;bar.style.width='100%';
-              msg.textContent='🎉 解析＆サイト反映完了！（所要: '+fmtSec(Math.floor((Date.now()-startTime)/1000))+'）';
-              tmr.textContent='最新DBを自動反映しました！';
-              document.getElementById('q').value=my_c;render();
-            }
+            if(tries>=6){clearInterval(syncId);clearInterval(timerId);bar.style.width='100%';msg.textContent='🎉 解析＆サイト反映完了！（所要: '+fmtSec(Math.floor((Date.now()-startTime)/1000))+'）';tmr.textContent='最新DBを自動反映しました！';document.getElementById('q').value=my_c;render();}
           },6000);
         }else{clearInterval(timerId);btn.disabled=false;msg.textContent='⚠️ 異常終了 ('+run.conclusion+')';}
       }
     }catch(e){}
   },7000);
 }
-calcTotal();loadDB();</script></body></html>
+loadDB();</script></body></html>
