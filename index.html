@@ -86,6 +86,7 @@ document.querySelectorAll('.one-ch').forEach(el=>{
 });
 function eye(){const i=document.getElementById('c_tok');i.type=i.type==='password'?'text':'password';}
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function norm(s){return String(s||'').split(' ').join('').split('(').join('（').split(')').join('）');}
 function showTab(id,el){document.querySelectorAll('.card').forEach(c=>c.style.display='none');document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));document.getElementById(id).style.display='block';el.classList.add('active');}
 function setSort(d){sortDir=d;document.getElementById('srt_hi').classList.toggle('active',d==='hi');document.getElementById('srt_lo').classList.toggle('active',d==='lo');render();}
