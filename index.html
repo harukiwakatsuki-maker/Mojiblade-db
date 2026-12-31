@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>文字ブレード 60fps攻略DB v4.9</title><style>
+<title>文字ブレード 60fps攻略DB v5.0</title><style>
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#111;color:#eee;margin:0;padding:12px}.wrap{max-width:1200px;margin:0 auto}
 .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.header h1{font-size:18px;margin:0;display:flex;align-items:center;gap:8px}
 .ver{background:#4cc9f0;color:#000;font-size:11px;padding:2px 8px;border-radius:10px;font-weight:bold}
@@ -21,7 +21,7 @@ button.primary{background:#e63946;border:none;font-weight:bold;cursor:pointer;pa
 .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:99;padding:12px;overflow-y:auto}
 .m-inner{background:#1e1e1e;max-width:480px;margin:16px auto;padding:14px;border-radius:12px;border:1px solid #444}
 @media(min-width:860px){.tabs{display:none}.grid{display:grid;grid-template-columns:1.35fr 1fr;gap:16px;align-items:start}.card{display:block!important}}
-</style><link rel="stylesheet" href="https://tsukuruum.pages.dev/games/moji-blade/style.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@900&family=Noto+Serif+JP:wght@900&family=M+PLUS+Rounded+1c:wght@900&family=Yuji+Syuku&display=swap"></head><body><div class="wrap"><div class="header"><h1>⚔ 文字ブレード 60fps攻略DB <span class="ver">v4.9</span></h1><button style="width:auto;padding:6px 12px;background:#333;font-size:12px;border:none;border-radius:6px" onclick="loadDB()">🔄 DB再読込</button></div>
+</style><link rel="stylesheet" href="https://tsukuruum.pages.dev/games/moji-blade/style.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@900&family=Noto+Serif+JP:wght@900&family=M+PLUS+Rounded+1c:wght@900&family=Yuji+Syuku&display=swap"></head><body><div class="wrap"><div class="header"><h1>⚔ 文字ブレード 60fps攻略DB <span class="ver">v5.0</span></h1><button style="width:auto;padding:6px 12px;background:#333;font-size:12px;border:none;border-radius:6px" onclick="loadDB()">🔄 DB再読込</button></div>
 <div class="tabs"><div class="tab active" onclick="showTab('db',this)">⚔ 攻略DB検索・AI解説</div><div class="tab" onclick="showTab('cloud',this)">☁️ 並列クラウド解析</div></div>
 <div class="grid"><div id="db" class="card"><h2>⚔ 攻略DB検索 ＆ 盤面・AI解説</h2><div id="db_stat" style="font-size:12px;color:#aaa">読み込み中...</div><div id="chips" class="chips"></div>
 <div class="row2"><div><label>🔵 自分の文字</label><input id="q_my" class="one-ch" placeholder="例: 文"></div><div><label>書体</label><select id="f_my" onchange="render()"><option value="ALL">全書体</option><option value="ゴシック">ゴシック</option><option value="明朝体">明朝体</option><option value="POP体">POP体</option><option value="行書体">行書体</option></select></div></div>
@@ -39,7 +39,11 @@ button.primary{background:#e63946;border:none;font-weight:bold;cursor:pointer;pa
       <input id="ai_key" type="password" placeholder="無料AIキー (gsk_... または sk-or-...)" style="font-size:12px;padding:6px;margin:0">
       <button type="button" onclick="askAI()" style="width:auto;white-space:nowrap;padding:6px 12px;margin:0;background:linear-gradient(90deg,#3a86ff,#8338ec);border:none;font-size:12px;font-weight:bold">🎙️ AI解説員に分析させる</button>
     </div>
-    <div id="ai_out" style="margin-top:6px;font-size:13px;color:#ffd166;line-height:1.6"></div>
+    <div id="ai_out" style="margin-top:6px;font-size:13px;color:#ffd166;line-height:1.6;max-height:220px;overflow-y:auto"></div>
+    <div id="ai_chat_box" style="display:none;margin-top:8px;gap:6px">
+      <input id="ai_q" placeholder="解説員に質問する（例：相手が左回転ばかりなら？）" style="font-size:12px;padding:7px;margin:0" onkeydown="if(event.key==='Enter')askAI(true)">
+      <button type="button" onclick="askAI(true)" style="width:auto;white-space:nowrap;padding:7px 12px;margin:0;background:#2b2d42;border:1px solid #4cc9f0;color:#4cc9f0;font-size:12px;font-weight:bold">送信</button>
+    </div>
   </div>
 </div></div><div id="cloud" class="card" style="display:none"><h2>☁️ 1画面マルチスロット並列クラウド解析</h2>
 <div id="global_mon" style="background:#102538;border:1px solid #3a86ff;border-radius:8px;padding:7px 10px;margin-bottom:8px;font-size:12px;color:#90e0ef;display:flex;justify-content:space-between;align-items:center"><span id="g_stat">📡 サーバー稼働状況: 確認中...</span><button type="button" onclick="checkGlobal()" style="width:auto;padding:3px 8px;margin:0;font-size:11px;background:#264653">更新</button></div>
@@ -68,7 +72,7 @@ button.primary{background:#e63946;border:none;font-weight:bold;cursor:pointer;pa
   <canvas id="sim_cv" width="320" height="320" style="display:block;margin:0 auto;background:#09101a;border-radius:50%;border:2px solid #3a86ff"></canvas>
   <div id="m_stat" style="text-align:center;font-size:13px;font-weight:bold;color:#ffd166;margin-top:8px"></div>
 </div></div><script>
-let DB=[], sortDir='hi', curSim=null, simAnim=null, curFlat=[];
+let DB=[], sortDir='hi', curSim=null, simAnim=null, curFlat=[], aiHist=[], aiModel='';
 const FM={gothic:'ゴシック',mincho:'明朝体',pop:'POP体',gyosho:'行書体'};
 const RFM={'ゴシック':'gothic','明朝体':'mincho','明朝':'mincho','POP体':'pop','POP':'pop','行書体':'brush','行書':'brush','gyosho':'brush'};
 const GAME_BASE="".concat("https://","tsukuruum",".pages.dev/games/moji-blade/");
@@ -101,7 +105,7 @@ function render(){
   hits.forEach(x=>(x.hands||[]).forEach(h=>{if(rot==='ALL'||h.sp===rot)flat.push({...h,my:x.my,opp_char:x.opp_char,opp_font:x.opp_font});}));
   flat.sort((a,b)=>sortDir==='hi'?(b.w-a.w||a.l-b.l):(a.w-b.w||b.l-a.l));
   el.innerHTML=flat.map((h,idx)=>`<div class="h-item"><div><b>${idx+1}.</b> ${h.sp} 強${h.pw} 角${h.ang}° <span style="color:#aaa;font-size:11px">(vs ${h.opp_char}・${h.opp_font})</span></div><div style="display:flex;align-items:center;gap:8px"><b style="color:${h.w>=55?'#4cc9f0':(h.w<=35?'#f72585':'#ffd166')}">${h.w}%</b><button type="button" class="det-btn" onclick='openSim(${JSON.stringify(h)})'>詳しく</button></div></div>`).join('')||'<div style="padding:14px;color:#888;text-align:center">該当データなし</div>';
-  curFlat=flat;if(flat.length){ana.style.display='block';drawBoard(flat);}else{ana.style.display='none';}
+  curFlat=flat;aiHist=[];document.getElementById('ai_out').innerHTML='';document.getElementById('ai_chat_box').style.display='none';if(flat.length){ana.style.display='block';drawBoard(flat);}else{ana.style.display='none';}
 }
 function drawBoard(flat){
   const svg=document.getElementById('board_svg');
@@ -126,36 +130,49 @@ function drawBoard(flat){
   const judge=avg>=60?'🔥 明確な有利マッチ（強気に攻められる）':(avg>=45?'⚖️ 互角の勝負（角度と回転の読み合い）':'🛡️ 不利マッチ（悪手を避けてカウンター狙い）');
   document.getElementById('auto_comment').innerHTML=`<b>【解説員AI 戦略レポート】</b><br>・<b>相性判定</b>: ${judge}（平均勝率 <b>${avg}%</b>）<br>・<b>回転の優劣</b>: 左回転平均 <b>${lw}%</b> ／ 右回転平均 <b>${rw}%</b><br>・<span style="color:#4cc9f0"><b>有利ポジ（最善定跡）</b></span>: <b>${best.sp}・強さ${best.pw}・角度${best.ang}°</b>（勝率 <b>${best.w}%</b>｜対左${best.vl}% / 対右${best.vr}%）<br>・<span style="color:#f72585"><b>不利ポジ（封印すべき悪手）</b></span>: <b>${worst.sp}・強さ${worst.pw}・角度${worst.ang}°</b>（勝率 <b>${worst.w}%</b>）`;
 }
-async function askAI(){
-  const key=document.getElementById('ai_key').value.trim(),out=document.getElementById('ai_out');
-  if(!key){out.innerHTML='⚠️ 無料AIキーを入力してください（<a href="https://groq.com" target="_blank" style="color:#4cc9f0">Groq無料キー発行</a> / 13歳以上OK・クレカ不要）';return;}
+async function askAI(isFollow=false){
+  const key=document.getElementById('ai_key').value.trim(),out=document.getElementById('ai_out'),qEl=document.getElementById('ai_q');
+  if(!key){out.innerHTML='⚠️ 無料AIキーを入力してください';return;}
   if(!curFlat.length){out.textContent='先にキャラを検索してデータを表示してください';return;}
   localStorage.setItem('free_ai_key',key);
-  out.textContent='🎙️ 70B大型AI解説員が全データを解析中...';
   const isOr=key.startsWith('sk-or-');
   const baseApi=isOr?"".concat("https://","openrouter",".ai/api/v1"):"".concat("https://","api.groq",".com/openai/v1");
   const ep=baseApi+"/chat/completions";
-  let model=isOr?"openrouter/free":"llama-3.1-8b-instant";
-  if(!isOr){
-    try{
-      const mr=await fetch(baseApi+"/models",{headers:{'Authorization':'Bearer '+key}});
-      const mList=((await mr.json()).data||[]).map(x=>x.id).filter(id=>!id.includes('whisper')&&!id.includes('guard')&&!id.includes('tts'));
-      const pick=['llama-3.3-70b','llama-4','qwen','deepseek','gemma','llama-3.1-70b','mixtral','llama-3.1-8b'].find(k=>mList.some(id=>id.toLowerCase().includes(k)));
-      if(pick)model=mList.find(id=>id.toLowerCase().includes(pick));
-      else if(mList.length)model=mList[0];
-    }catch(e){}
+  if(!isFollow||!aiHist.length){
+    aiHist=[];out.innerHTML='🎙️ AI解説員がデータを解析中...';
+    aiModel=isOr?"openrouter/free":"llama-3.1-8b-instant";
+    if(!isOr){
+      try{
+        const mr=await fetch(baseApi+"/models",{headers:{'Authorization':'Bearer '+key}});
+        const mList=((await mr.json()).data||[]).map(x=>x.id).filter(id=>!id.includes('whisper')&&!id.includes('guard')&&!id.includes('tts'));
+        const pick=['llama-3.3-70b','llama-4','qwen','deepseek','gemma','llama-3.1-70b','mixtral','llama-3.1-8b'].find(k=>mList.some(id=>id.toLowerCase().includes(k)));
+        if(pick)aiModel=mList.find(id=>id.toLowerCase().includes(pick));else if(mList.length)aiModel=mList[0];
+      }catch(e){}
+    }
+    const sorted=[...curFlat].sort((a,b)=>b.w-a.w);
+    const top8=sorted.slice(0,8).map(h=>`${h.sp}/強${h.pw}/角${h.ang}°:勝率${h.w}%(対左${h.vl}%,対右${h.vr}%)`).join(' / ');
+    const bot4=sorted.slice(-4).map(h=>`${h.sp}/強${h.pw}/角${h.ang}°:勝率${h.w}%`).join(' / ');
+    const target=sorted[0]?`${sorted[0].my} vs ${sorted[0].opp_char}(${sorted[0].opp_font})`:'対戦データ';
+    aiHist.push({role:'system',content:`あなたは『文字ブレード』のプロ解説員AIです。将棋の解説員のように熱く論理的に、簡潔な日本語で答えてください。現在分析中の対戦は【${target}】です。高勝率手:[${top8}] 低勝率手:[${bot4}]`});
+    aiHist.push({role:'user',content:'この対戦の①有利ポジの狙い方、②避けるべき不利ポジ、③相手が左回転/右回転のときの対策を200文字以内で解説して！'});
+  }else{
+    const q=qEl.value.trim();if(!q)return;qEl.value='';
+    aiHist.push({role:'user',content:q});
+    out.innerHTML+=`<div style="margin-top:8px;padding:6px 8px;background:#252525;border-radius:6px;color:#fff">🧑‍💻 <b>あなた:</b> ${q}</div><div id="ai_wait" style="color:#aaa;margin-top:4px">🎙️ 考え中...</div>`;
+    out.scrollTop=out.scrollHeight;
   }
-  const sorted=[...curFlat].sort((a,b)=>b.w-a.w);
-  const top5=sorted.slice(0,5).map(h=>`${h.sp}/強${h.pw}/角${h.ang}°:勝率${h.w}%(対左${h.vl}%,対右${h.vr}%)`).join(' / ');
-  const bot3=sorted.slice(-3).map(h=>`${h.sp}/強${h.pw}/角${h.ang}°:勝率${h.w}%`).join(' / ');
-  const target=sorted[0]?`${sorted[0].my} vs ${sorted[0].opp_char}(${sorted[0].opp_font})`:'対戦データ';
-  const prompt=`あなたは物理演算コマバトルゲーム『文字ブレード』のプロ解説員AIです。以下の統計データ（${target}）を将棋解説員のように熱く論理的に分析し、①勝てる有利ポジの狙い方、②避けるべき不利ポジ（悪手）、③相手が左回転/右回転のときの立ち回り対策を220文字以内の日本語でわかりやすく解説してください。\n【高勝率ベスト5】${top5}\n【低勝率ワースト3】${bot3}`;
   try{
-    const r=await fetch(ep,{method:'POST',headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model,messages:[{role:'user',content:prompt}],temperature:0.6,max_tokens:350})});
-    const d=await r.json();
-    if(d.error){out.textContent='❌ APIエラー: '+(d.error.message||JSON.stringify(d.error));return;}
-    out.innerHTML='🎙️ <b>【AI解説員（'+model+'）の戦術解説】</b><br>'+(((d.choices||[])[0]||{}).message?.content||'応答なし').replace(/\n/g,'<br>');
-  }catch(e){out.textContent='❌ 通信エラー: '+e.message;}
+    const r=await fetch(ep,{method:'POST',headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model:aiModel,messages:aiHist,temperature:0.6,max_tokens:350})});
+    const d=await r.json();const wEl=document.getElementById('ai_wait');if(wEl)wEl.remove();
+    if(d.error){out.innerHTML+='<div style="color:#ff758f">❌ APIエラー: '+(d.error.message||'')+'</div>';return;}
+    const reply=(((d.choices||[])[0]||{}).message?.content||'応答なし');
+    aiHist.push({role:'assistant',content:reply});
+    const htmlReply=reply.replace(/\n/g,'<br>');
+    if(!isFollow){out.innerHTML=`🎙️ <b>【AI解説員（${aiModel}）】</b><br>${htmlReply}`;}
+    else{out.innerHTML+=`<div style="margin-top:6px">🎙️ <b>解説員:</b> ${htmlReply}</div>`;}
+    out.scrollTop=out.scrollHeight;
+    document.getElementById('ai_chat_box').style.display='flex';
+  }catch(e){out.innerHTML+='<div style="color:#ff758f">❌ 通信エラー: '+e.message+'</div>';}
 }
 function openSim(h){curSim=h;document.getElementById('sim_modal').style.display='block';document.getElementById('m_title').textContent=`⚔ ${h.my} vs ${h.opp_char}（${h.opp_font}）`;document.getElementById('m_info').textContent=`自分: ${h.sp} / 強さ${h.pw} / 角度${h.ang}° （統計勝率 ${h.w}%）`;replaySim();}
 function closeSim(){document.getElementById('sim_modal').style.display='none';if(simAnim)cancelAnimationFrame(simAnim);}
