@@ -1,4 +1,4 @@
-import asyncio, json, os, sys, time, subprocess, pandas as pd
+import asyncio, json, os, sys, time, random, subprocess, pandas as pd
 from playwright.async_api import async_playwright
 
 GAME_URL = 'https://' + 'tsukuruum.pages.dev' + '/games/moji-blade/'
@@ -73,8 +73,8 @@ async def main():
     subprocess.run(['git', 'config', 'user.name', 'github-actions'], check=True)
     subprocess.run(['git', 'config', 'user.email', 'actions@github.com'], check=True)
 
-    for attempt in range(8):
-        subprocess.run(['git', 'checkout', '--', 'db.json'], check=False)
+    for attempt in range(40):
+        subprocess.run(['git', 'reset', '--hard', 'HEAD'], check=False)
         subprocess.run(['git', 'pull', '--rebase', 'origin', 'main'], check=False)
         cur_db = json.load(open('db.json', encoding='utf-8')) if os.path.exists('db.json') else []
 
@@ -95,9 +95,9 @@ async def main():
         subprocess.run(['git', 'commit', '-m', 'Merge db.json'], check=False)
         res = subprocess.run(['git', 'push', 'origin', 'main'])
         if res.returncode == 0:
-            print('Successfully pushed merged db.json!')
+            print(f'Successfully pushed on attempt {attempt+1}!')
             return
-        time.sleep(2 + attempt)
-    raise RuntimeError('Failed to push after retries')
+        time.sleep(random.uniform(1.5, 6.5))
+    raise RuntimeError('Failed to push after 40 jitter retries')
 
 asyncio.run(main())
