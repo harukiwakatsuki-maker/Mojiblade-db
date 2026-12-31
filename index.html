@@ -8,7 +8,7 @@ body{font-family:sans-serif;background:#111;color:#eee;margin:0;padding:14px}.wr
 .p-btn{background:#2b2d42;border:1px solid #4a4e69;padding:8px 4px;font-size:12px;border-radius:6px;color:#fff;cursor:pointer}
 .sub-box{background:#171717;border:1px solid #333;border-radius:8px;padding:10px;margin-bottom:10px}.sub-title{font-size:13px;font-weight:bold;color:#f4a261;margin-bottom:6px}
 label{font-size:11px;color:#bbb;display:block;margin-top:4px}input,select,button{width:100%;padding:9px;margin:4px 0;border-radius:6px;border:1px solid #444;background:#2a2a2a;color:#fff;font-size:15px;box-sizing:border-box}
-.chk{display:flex;align-items:center;gap:6px;font-size:13px;color:#ddd;margin:6px 0;cursor:pointer}.chk input{width:18px;height:18px;margin:0}
+.chk{display:flex;align-items:center;gap:8px;font-size:13px;color:#ddd;margin:6px 0;cursor:pointer}.chk input{width:20px;height:20px;margin:0;flex-shrink:0}
 button.primary{background:#e63946;border:none;font-weight:bold;cursor:pointer}button.primary:disabled{background:#555;cursor:not-allowed}
 .tok-box{position:relative;display:flex;align-items:center}.tok-box input{padding-right:42px}.eye{position:absolute;right:6px;width:34px;height:34px;padding:0;margin:0;background:none;border:none;font-size:18px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chip{background:#333;padding:6px 12px;border-radius:16px;font-size:13px;cursor:pointer}
@@ -33,13 +33,14 @@ button.primary{background:#e63946;border:none;font-weight:bold;cursor:pointer}bu
 <div class="row3"><div><label>回転</label><select id="opp_spin" onchange="calc()"><option value="both">左右両方</option><option value="left">左のみ</option><option value="right">右のみ</option></select></div><div><label>強さ</label><select id="opp_lv" onchange="calc()"><option value="1">1段階</option><option value="2">2段階</option><option value="3" selected>3段階</option><option value="4">4段階</option><option value="5">5段階</option></select></div><div><label>角度</label><select id="opp_deg" onchange="calc()"><option value="15">15°</option><option value="30">30°</option><option value="45">45°</option><option value="60" selected>60°</option><option value="90">90°</option></select></div></div>
 <label class="chk"><input type="checkbox" id="opp_zero" onchange="calc()"> 「0（その場置き）」を含める</label></div>
 <div id="est_box" class="est"></div>
-<div id="dup_box" class="warn"><div id="dup_text"></div><label class="chk" style="color:#fff;margin-top:6px"><input type="checkbox" id="force_run" onchange="calc()"> 解析済みでも強制的に再解析して上書きする</label></div>
+<div id="dup_box" class="warn"><div id="dup_text"></div><label class="chk" style="color:#fff;margin-top:8px"><input type="checkbox" id="force_run" onchange="calc()"> 既存データを無視して全パターン強制再計算する</label></div>
 <label>GitHubトークン</label><div class="tok-box"><input id="c_tok" type="password" placeholder="ghp_..."><button type="button" class="eye" onclick="eye()">👁️</button></div>
 <button id="run_btn" class="primary" onclick="run()" style="margin-top:8px;padding:12px">🚀 この条件でクラウド解析を発射</button>
 <div id="stat_box" class="stat-box"><div id="c_msg" style="color:#4cc9f0;font-weight:bold"></div><div id="c_tmr" style="color:#ccc;font-size:12px;margin-top:4px"></div><div class="bar-bg"><div id="c_bar" class="bar-fill"></div></div></div></div></div></div><script>
 let DB=[],tId=null,pId=null,sT=0,eS=120;const FM={gothic:'ゴシック',mincho:'明朝体',pop:'POP体',gyosho:'行書体'};
 document.getElementById('c_tok').value=localStorage.getItem('gh_tok')||'';
 function eye(){const i=document.getElementById('c_tok');i.type=i.type==='password'?'text':'password';}
+function norm(s){return String(s||'').replace(/\s+/g,'').replace(/\(/g,'（').replace(/\)/g,'）');}
 function showTab(id,el){document.querySelectorAll('.card').forEach(c=>c.style.display='none');document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));document.getElementById(id).style.display='block';el.classList.add('active');}
 function pre(d,l,z){['my_','opp_'].forEach(p=>{document.getElementById(p+'deg').value=d;document.getElementById(p+'lv').value=l;document.getElementById(p+'zero').checked=z;document.getElementById(p+'spin').value='both';});calc();}
 function cnt(d,l,z,s){const c=Math.max(1,Math.round(360/d)),sp=s==='both'?2:1;return z?sp*(1+Math.max(0,l-1)*c):sp*(l*c);}
@@ -49,11 +50,16 @@ function calc(){
   const tot=c1*c2;eS=Math.max(55,Math.round(45+tot*0.06));
   document.getElementById('est_box').innerHTML=`自分 <b>${c1}通り</b> × 相手 <b>${c2}通り</b> ＝ 合計 <b>${tot.toLocaleString()}試合</b>（約${fmt(eS)}）`;
   const mc=Array.from(document.getElementById('my_c').value.trim())[0]||'',oc=Array.from(document.getElementById('opp_c').value.trim())[0]||'';
-  const mk=`${mc}（${FM[document.getElementById('my_f').value]}）`,ol=FM[document.getElementById('opp_f').value];
-  const ex=DB.find(d=>d&&d.my===mk&&d.opp_char===oc&&d.opp_font===ol);
+  const mk=norm(`${mc}（${FM[document.getElementById('my_f').value]}）`),ol=FM[document.getElementById('opp_f').value];
+  const ex=DB.find(d=>d&&norm(d.my)===mk&&d.opp_char===oc&&d.opp_font===ol);
   const box=document.getElementById('dup_box'),btn=document.getElementById('run_btn'),fc=document.getElementById('force_run').checked;
-  if(ex&&mc&&oc){box.style.display='block';document.getElementById('dup_text').innerHTML=`⚠️ <b>${ex.my} vs ${ex.opp_char}（${ex.opp_font}）</b>は解析済みです（既存: <b>${ex.total}試合</b>）`;btn.disabled=!fc&&ex.total>=tot;btn.textContent=(!fc&&ex.total>=tot)?'⏭️ 解析済みのためスキップ':'🚀 上書きで解析を発射';}
-  else{box.style.display='none';btn.disabled=false;btn.textContent='🚀 この条件でクラウド解析を発射';}
+  if(ex&&mc&&oc){
+    box.style.display='block';
+    const hasNew=!fc&&tot>ex.total;
+    document.getElementById('dup_text').innerHTML=hasNew?`💡 既存データ（<b>${ex.total}試合</b>）があります。解析済みの手は自動スキップし、<b>未解析の差分のみ追加計算</b>します！`:`⚠️ <b>${ex.my} vs ${ex.opp_char}（${ex.opp_font}）</b>は解析済みです（既存: <b>${ex.total}試合</b>）`;
+    btn.disabled=!fc&&!hasNew;
+    btn.textContent=fc?'🔥 全パターン強制再計算で発射':(hasNew?'➕ 未解析の差分パターンだけ追加解析':'⏭️ 全パターン解析済み（強制チェックで再計算可）');
+  }else{box.style.display='none';btn.disabled=false;btn.textContent='🚀 この条件でクラウド解析を発射';}
 }
 function fmt(s){const m=Math.floor(s/60),sc=s%60;return(m>0?m+'分':'')+String(sc).padStart(2,'0')+'秒';}
 async function loadDB(){
