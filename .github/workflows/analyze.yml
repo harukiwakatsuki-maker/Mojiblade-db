@@ -1,27 +1,30 @@
-name: MojiBlade Cloud Sim
+name: Analyze Character
 on:
   workflow_dispatch:
     inputs:
-      my_char: { required: true, default: '}' }
-      my_font: { required: true, default: 'mincho' }
-      opp_char: { required: true, default: '〇' }
-      opp_font: { required: true, default: 'pop' }
-      deg: { required: true, default: '60' }
-      lv: { required: true, default: '3' }
-permissions:
-  contents: write
+      char:
+        description: 'Target Character'
+        required: true
+        default: '文'
+      font:
+        description: 'Target Font'
+        required: true
+        default: 'ゴシック'
 jobs:
-  sim:
+  build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: { python-version: '3.11' }
-      - run: pip install playwright pandas && playwright install chromium
-      - run: python sim_worker.py "${{ inputs.my_char }}" "${{ inputs.my_font }}" "${{ inputs.opp_char }}" "${{ inputs.opp_font }}" "${{ inputs.deg }}" "${{ inputs.lv }}"
+        with:
+          python-version: '3.11'
+      - run: pip install playwright && playwright install chromium
+      - run: python sim_worker.py "${{ github.event.inputs.char }}" "${{ github.event.inputs.font }}"
       - run: |
-          git config user.name 'MojiBot'
-          git config user.email 'bot@https://github.com'
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
           git add db.json
-          git commit -m 'Update DB' || exit 0
+          git commit -m "Update db.json" || exit 0
           git push
