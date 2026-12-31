@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>文字ブレード 60fps攻略DB v3.3</title><style>
+<title>文字ブレード 60fps攻略DB v3.4</title><style>
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#111;color:#eee;margin:0;padding:12px}.wrap{max-width:1200px;margin:0 auto}
 .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.header h1{font-size:18px;margin:0;display:flex;align-items:center;gap:8px}
 .ver{background:#4cc9f0;color:#000;font-size:11px;padding:2px 8px;border-radius:10px;font-weight:bold}
@@ -21,7 +21,7 @@ button.primary{background:#e63946;border:none;font-weight:bold;cursor:pointer;pa
 .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:99;padding:12px;overflow-y:auto}
 .m-inner{background:#1e1e1e;max-width:480px;margin:16px auto;padding:14px;border-radius:12px;border:1px solid #444}
 @media(min-width:860px){.tabs{display:none}.grid{display:grid;grid-template-columns:1.35fr 1fr;gap:16px;align-items:start}.card{display:block!important}}
-</style></head><body><div class="wrap"><div class="header"><h1>⚔ 文字ブレード 60fps攻略DB <span class="ver">v3.3</span></h1><button style="width:auto;padding:6px 12px;background:#333;font-size:12px;border:none;border-radius:6px" onclick="loadDB()">🔄 DB再読込</button></div>
+</style></head><body><div class="wrap"><div class="header"><h1>⚔ 文字ブレード 60fps攻略DB <span class="ver">v3.4</span></h1><button style="width:auto;padding:6px 12px;background:#333;font-size:12px;border:none;border-radius:6px" onclick="loadDB()">🔄 DB再読込</button></div>
 <div class="tabs"><div class="tab active" onclick="showTab('db',this)">⚔ 攻略DB検索・AI解説</div><div class="tab" onclick="showTab('cloud',this)">☁️ 並列クラウド解析</div></div>
 <div class="grid"><div id="db" class="card"><h2>⚔ 攻略DB検索 ＆ 盤面・AI解説</h2><div id="db_stat" style="font-size:12px;color:#aaa">読み込み中...</div><div id="chips" class="chips"></div>
 <div class="row2"><div><label>🔵 自分の文字</label><input id="q_my" class="one-ch" placeholder="例: 文"></div><div><label>書体</label><select id="f_my" onchange="render()"><option value="ALL">全書体</option><option value="ゴシック">ゴシック</option><option value="明朝体">明朝体</option><option value="POP体">POP体</option><option value="行書体">行書体</option></select></div></div>
@@ -122,74 +122,45 @@ function openSim(h){curSim=h;document.getElementById('sim_modal').style.display=
 function closeSim(){document.getElementById('sim_modal').style.display='none';if(simAnim)cancelAnimationFrame(simAnim);}
 async function replaySim(){
   if(!curSim)return;if(simAnim)cancelAnimationFrame(simAnim);
-  const cv=document.getElementById('sim_cv'),ctx=cv.getContext('2d'),stEl=document.getElementById('m_stat');
-  stEl.textContent='⏳ 本物の書体データ＆60fps物理エンジン読込中...';
+  const cv=document.getElementById('sim_cv'),stEl=document.getElementById('m_stat');
+  cv.style.borderRadius='12px';
+  stEl.textContent='⏳ 本物の3D『文字ブレード』エンジン読込中...';
   const mc=Array.from(curSim.my)[0]||'文',mf=RFM[['ゴシック','明朝体','POP体','POP','行書体'].find(f=>curSim.my.includes(f))||'ゴシック']||'gothic';
   const oc=curSim.opp_char,of=RFM[curSim.opp_font]||'gothic';
   const s1=curSim.sp==='左回転'?1:-1,p1=curSim.pw,a1=curSim.ang;
   const s2=+document.getElementById('m_osp').value,p2=+document.getElementById('m_opw').value,a2=+document.getElementById('m_oang').value;
-  const fontCss={gothic:'900 54px "Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif',mincho:'900 54px "Hiragino Mincho ProN","Yu Mincho","MS PMincho",serif',pop:'900 54px "HGP創英角ﾎﾟｯﾌﾟ体","Hiragino Maru Gothic ProN",sans-serif',gyosho:'italic 900 54px "HGP行書体","Yu Mincho",serif'};
   try{
-    const [{GlyphLibrary},{Battle,initPhysics,canonicalRankedActions},{CONFIG}]=await Promise.all([import(GAME_BASE+'glyph.js?v=1.1.9'),import(GAME_BASE+'physics.js'),import(GAME_BASE+'config.js')]);
+    const [{GlyphLibrary},{Battle,initPhysics,canonicalRankedActions},{ArenaView}]=await Promise.all([import(GAME_BASE+'glyph.js?v=1.1.9'),import(GAME_BASE+'physics.js'),import(GAME_BASE+'render.js')]);
     await initPhysics();const [m,o]=await Promise.all([GlyphLibrary.load(mf),GlyphLibrary.load(of)]);
-    const g1=m.get(mc,'mixed'),g2=o.get(oc,'mixed');
-    const b=new Battle([g1,g2],undefined,{stageId:'standard',timeLimit:45,topSize:1,faceOpponent:true});
-    b.faceOpponent();b.launchPair(canonicalRankedActions([{angle:a1*Math.PI/180,power:p1,spinDirection:s1},{angle:a2*Math.PI/180,power:p2,spinDirection:s2}]));
-    let tr1=[],tr2=[],sparks=[],angle1=0,angle2=0,st=0;const R=CONFIG.arenaRadius||5;
-    function drawBlade(x,y,ang,tilt,outScale,ch,fKey,mainCol,subCol,edgeCol,angVel){
-      ctx.save();ctx.translate(x,y);ctx.scale(outScale,outScale);
-      const wobX=Math.sin(st*0.45)*tilt*14, wobY=Math.cos(st*0.45)*tilt*14;
-      ctx.fillStyle='rgba(0,0,0,0.45)';ctx.beginPath();ctx.arc(4+wobX,6+wobY,25,0,Math.PI*2);ctx.fill();
-      ctx.save();ctx.translate(wobX*0.5,wobY*0.5);ctx.rotate(ang);
-      const grad=ctx.createRadialGradient(0,0,3,0,0,22);grad.addColorStop(0,'#e2e8f0');grad.addColorStop(0.55,'#64748b');grad.addColorStop(1,'#1e293b');
-      ctx.fillStyle=grad;ctx.beginPath();ctx.arc(0,0,21,0,Math.PI*2);ctx.fill();
-      ctx.strokeStyle=subCol;ctx.lineWidth=2.5;ctx.stroke();
-      for(let k=0;k<4;k++){const a=k*Math.PI/2;ctx.strokeStyle='#cbd5e1';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(Math.cos(a)*6,Math.sin(a)*6);ctx.lineTo(Math.cos(a)*19,Math.sin(a)*19);ctx.stroke();}
-      ctx.restore();
-      ctx.save();ctx.translate(wobX,wobY);ctx.rotate(ang);
-      const squash=Math.max(0.55,1-tilt*0.55);ctx.scale(1,squash);
-      ctx.font=fontCss[fKey]||fontCss.gothic;ctx.textAlign='center';ctx.textBaseline='middle';
-      ctx.lineJoin='round';ctx.lineWidth=7;ctx.strokeStyle='#0f172a';ctx.strokeText(ch,0,4);
-      ctx.lineWidth=5;ctx.strokeStyle=edgeCol;ctx.strokeText(ch,0,0);
-      ctx.fillStyle=mainCol;ctx.fillText(ch,0,0);
-      ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,0,4.5,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#0f172a';ctx.lineWidth=1.5;ctx.stroke();
-      ctx.restore();ctx.restore();
-    }
+    if(window._arenaView){try{window._arenaView.renderer?.dispose();}catch(e){}}
+    const view=new ArenaView(cv);window._arenaView=view;
+    const b=new Battle([m.get(mc,'mixed'),o.get(oc,'mixed')],undefined,{stageId:'standard',timeLimit:45,topSize:1,faceOpponent:true});
+    b.faceOpponent();view.clearEffects();view.setBattle(b,0);
+    b.launchPair(canonicalRankedActions([{angle:a1*Math.PI/180,power:p1,spinDirection:s1},{angle:a2*Math.PI/180,power:p2,spinDirection:s2}]));
+    let st=0,afterSt=0;
+    function setTopCam(){if(view.camera){view.camera.position.set(0,14.5,0.2);view.camera.lookAt(0,0,0);}}
     function step(){
       if(!b.result&&st<2700){
-        b.advance(1/60);st++;
-        b.events.forEach(ev=>{if(ev.position){const sx=160+(ev.position.x/R)*140,sy=160+(ev.position.z/R)*140;for(let k=0;k<6;k++)sparks.push({x:sx,y:sy,vx:(Math.random()-0.5)*7,vy:(Math.random()-0.5)*7,life:15});}});
-        b.events.splice(0);
-        const top1=b.tops[0],top2=b.tops[1];
-        const t1=top1.body.translation(),t2=top2.body.translation();
-        const r1=top1.body.rotation(),r2=top2.body.rotation();
-        const av1=top1.body.angvel().y,av2=top2.body.angvel().y;
-        angle1-=av1*(1/60);angle2-=av2*(1/60);
-        const tilt1=Math.min(1,Math.hypot(r1.x,r1.z)*2.2),tilt2=Math.min(1,Math.hypot(r2.x,r2.z)*2.2);
-        const dist1=Math.hypot(t1.x,t1.z)/R,dist2=Math.hypot(t2.x,t2.z)/R;
-        const sc1=dist1>1?Math.max(0.2,1-(dist1-1)*1.8):1,sc2=dist2>1?Math.max(0.2,1-(dist2-1)*1.8):1;
-        const x1=160+(t1.x/R)*140,y1=160+(t1.z/R)*140,x2=160+(t2.x/R)*140,y2=160+(t2.z/R)*140;
-        tr1.push([x1,y1]);if(tr1.length>22)tr1.shift();tr2.push([x2,y2]);if(tr2.length>22)tr2.shift();
-        const bg=ctx.createRadialGradient(160,160,10,160,160,150);bg.addColorStop(0,'#1e293b');bg.addColorStop(0.7,'#0f172a');bg.addColorStop(1,'#020617');
-        ctx.fillStyle=bg;ctx.fillRect(0,0,320,320);
-        ctx.strokeStyle='#f8fafc';ctx.lineWidth=3.5;ctx.beginPath();ctx.arc(160,160,140,0,Math.PI*2);ctx.stroke();
-        ctx.strokeStyle='rgba(56,189,248,0.25)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(160,160,95,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(160,160,42,0,Math.PI*2);ctx.stroke();
-        ctx.strokeStyle='rgba(56,189,248,0.35)';ctx.lineWidth=3;ctx.beginPath();tr1.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
-        ctx.strokeStyle='rgba(244,63,94,0.35)';ctx.beginPath();tr2.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
-        drawBlade(x1,y1,angle1,tilt1,sc1,mc,mf,'#38bdf8','#0284c7','#e0f2fe',av1);
-        drawBlade(x2,y2,angle2,tilt2,sc2,oc,of,'#fb7185','#e11d48','#ffe4e6',av2);
-        sparks=sparks.filter(s=>s.life>0);
-        sparks.forEach(s=>{ctx.fillStyle=`rgba(253,224,71,${s.life/15})`;ctx.beginPath();ctx.arc(s.x,s.y,3,0,Math.PI*2);ctx.fill();s.x+=s.vx;s.y+=s.vy;s.life--;});
-        const sp1=Math.min(100,Math.round((Math.abs(av1)/45)*100)),sp2=Math.min(100,Math.round((Math.abs(av2)/45)*100));
-        ctx.fillStyle='#38bdf8';ctx.fillRect(10,8,sp1*1.2,6);ctx.fillStyle='#fb7185';ctx.fillRect(310-sp2*1.2,8,sp2*1.2,6);
-        stEl.textContent=`⏱ ${(st/60).toFixed(1)}秒 ｜ 回転力 🔵${sp1}% vs 🔴${sp2}%`;simAnim=requestAnimationFrame(step);
-      }else{
-        const w=b.result?b.result.winner:null,rs=b.result?b.result.reason:'決着';b.dispose();
+        const alpha=b.advance(1/60);st++;
+        for(const ev of b.ropeEvents?.splice(0)||[])view.ropeHit(ev);
+        if(view.animateTops)view.animateTops(alpha);
+        setTopCam();view.render();
+        const sp1=Math.min(100,Math.round((Math.abs(b.tops[0].body.angvel().y)/45)*100));
+        const sp2=Math.min(100,Math.round((Math.abs(b.tops[1].body.angvel().y)/45)*100));
+        stEl.textContent=`⏱ ${(st/60).toFixed(1)}秒 ｜ 回転力 🔵${sp1}% vs 🔴${sp2}%`;
+        simAnim=requestAnimationFrame(step);
+      }else if(afterSt<90){
+        if(afterSt===0&&b.result&&view.finish)view.finish(b.result);
+        if(b.advanceAftermath)b.advanceAftermath(1/60);
+        if(view.animateTops)view.animateTops(1);
+        setTopCam();view.render();afterSt++;
+        const w=b.result?b.result.winner:null,rs=b.result?b.result.reason:'決着';
         stEl.textContent=w===0?`🏆 自分の勝利！（${rs}）`:(w===1?`💀 相手の勝利（${rs}）`:'⚖️ 引き分け（時間切れ）');
-      }
+        simAnim=requestAnimationFrame(step);
+      }else{b.dispose();}
     }
     step();
-  }catch(e){stEl.textContent='⚠️ リプレイ読込エラー: '+e.message;}
+  }catch(e){stEl.textContent='⚠️ 3D読込エラー: '+e.message;}
 }
 let SLOTS={}, emaSpd=+(localStorage.getItem('ema_spd')||3.8);
 function pre(d,l,z){['my_','opp_'].forEach(p=>{document.getElementById(p+'deg').value=d;document.getElementById(p+'lv').value=l;document.getElementById(p+'zero').checked=z;document.getElementById(p+'spin').value='both';});calc();}
