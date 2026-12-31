@@ -40,7 +40,7 @@ button.primary{background:#e63946;border:none;font-weight:bold;cursor:pointer}bu
 let DB=[],tId=null,pId=null,sT=0,eS=120;const FM={gothic:'ゴシック',mincho:'明朝体',pop:'POP体',gyosho:'行書体'};
 document.getElementById('c_tok').value=localStorage.getItem('gh_tok')||'';
 function eye(){const i=document.getElementById('c_tok');i.type=i.type==='password'?'text':'password';}
-function norm(s){return String(s||'').replace(/\s+/g,'').replace(/\(/g,'（').replace(/\)/g,'）');}
+function norm(s){return String(s||'').split(' ').join('').split('(').join('（').split(')').join('）');}
 function showTab(id,el){document.querySelectorAll('.card').forEach(c=>c.style.display='none');document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));document.getElementById(id).style.display='block';el.classList.add('active');}
 function pre(d,l,z){['my_','opp_'].forEach(p=>{document.getElementById(p+'deg').value=d;document.getElementById(p+'lv').value=l;document.getElementById(p+'zero').checked=z;document.getElementById(p+'spin').value='both';});calc();}
 function cnt(d,l,z,s){const c=Math.max(1,Math.round(360/d)),sp=s==='both'?2:1;return z?sp*(1+Math.max(0,l-1)*c):sp*(l*c);}
