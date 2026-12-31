@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>文字ブレード 60fps攻略DB v3.8</title><style>
+<title>文字ブレード 60fps攻略DB v3.9</title><style>
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#111;color:#eee;margin:0;padding:12px}.wrap{max-width:1200px;margin:0 auto}
 .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.header h1{font-size:18px;margin:0;display:flex;align-items:center;gap:8px}
 .ver{background:#4cc9f0;color:#000;font-size:11px;padding:2px 8px;border-radius:10px;font-weight:bold}
@@ -21,7 +21,7 @@ button.primary{background:#e63946;border:none;font-weight:bold;cursor:pointer;pa
 .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:99;padding:12px;overflow-y:auto}
 .m-inner{background:#1e1e1e;max-width:480px;margin:16px auto;padding:14px;border-radius:12px;border:1px solid #444}
 @media(min-width:860px){.tabs{display:none}.grid{display:grid;grid-template-columns:1.35fr 1fr;gap:16px;align-items:start}.card{display:block!important}}
-</style></head><body><div class="wrap"><div class="header"><h1>⚔ 文字ブレード 60fps攻略DB <span class="ver">v3.8</span></h1><button style="width:auto;padding:6px 12px;background:#333;font-size:12px;border:none;border-radius:6px" onclick="loadDB()">🔄 DB再読込</button></div>
+</style></head><body><div class="wrap"><div class="header"><h1>⚔ 文字ブレード 60fps攻略DB <span class="ver">v3.9</span></h1><button style="width:auto;padding:6px 12px;background:#333;font-size:12px;border:none;border-radius:6px" onclick="loadDB()">🔄 DB再読込</button></div>
 <div class="tabs"><div class="tab active" onclick="showTab('db',this)">⚔ 攻略DB検索・AI解説</div><div class="tab" onclick="showTab('cloud',this)">☁️ 並列クラウド解析</div></div>
 <div class="grid"><div id="db" class="card"><h2>⚔ 攻略DB検索 ＆ 盤面・AI解説</h2><div id="db_stat" style="font-size:12px;color:#aaa">読み込み中...</div><div id="chips" class="chips"></div>
 <div class="row2"><div><label>🔵 自分の文字</label><input id="q_my" class="one-ch" placeholder="例: 文"></div><div><label>書体</label><select id="f_my" onchange="render()"><option value="ALL">全書体</option><option value="ゴシック">ゴシック</option><option value="明朝体">明朝体</option><option value="POP体">POP体</option><option value="行書体">行書体</option></select></div></div>
@@ -127,11 +127,11 @@ async function replaySim(){
   oldCv.parentNode.replaceChild(cv,oldCv);
   stEl.textContent='⏳ 本物の3D『文字ブレード』エンジン読込中...';
   const mc=Array.from(curSim.my)[0]||'文',mf=RFM[['ゴシック','明朝体','POP体','POP','行書体'].find(f=>curSim.my.includes(f))||'ゴシック']||'gothic';
-  const oc=curSim.opp_char,of=RFM[curSim.opp_font]||'gothic';
+  const oc=curSim.opp_char,ofKey=Object.keys(FONTS||{}).find(k=>FONTS[k].label===curSim.opp_font||k===RFM[curSim.opp_font])||RFM[(curSim.opp_font||'').trim()]||'gothic',of=ofKey;
   const s1=curSim.sp==='左回転'?1:-1,p1=curSim.pw,a1=curSim.ang;
   const s2=+document.getElementById('m_osp').value,p2=+document.getElementById('m_opw').value,a2=+document.getElementById('m_oang').value;
   try{
-    const [{GlyphLibrary},{Battle,initPhysics,canonicalRankedActions},{ArenaView}]=await Promise.all([import(GAME_BASE+'glyph.js?v=1.1.9'),import(GAME_BASE+'physics.js'),import(GAME_BASE+'render.js')]);
+    const [{GlyphLibrary},{Battle,initPhysics,canonicalRankedActions},{ArenaView},{FONTS}]=await Promise.all([import(GAME_BASE+'glyph.js?v=1.1.9'),import(GAME_BASE+'physics.js'),import(GAME_BASE+'render.js'),import(GAME_BASE+'fonts.js')]);
     await initPhysics();const [m,o]=await Promise.all([GlyphLibrary.load(mf),GlyphLibrary.load(of)]);
     if(window._arenaView){try{window._arenaView.renderer?.dispose();}catch(e){}}
     const view=new ArenaView(cv);window._arenaView=view;
@@ -148,7 +148,7 @@ async function replaySim(){
       if(!b.result&&st<2700){
         const alpha=b.advance(1/60);st++;
         for(const ev of b.ropeEvents?.splice(0)||[])view.ropeHit(ev);
-        if(view.animateTops)view.animateTops([0,1]);
+        if(view.draw)view.draw(b,alpha,1/60);
         renderTop();
         const sp1=Math.min(100,Math.round((Math.abs(b.tops[0].body.angvel().y)/45)*100));
         const sp2=Math.min(100,Math.round((Math.abs(b.tops[1].body.angvel().y)/45)*100));
@@ -157,7 +157,7 @@ async function replaySim(){
       }else if(afterSt<90){
         if(afterSt===0&&b.result&&view.finish)view.finish(b.result);
         if(b.advanceAftermath)b.advanceAftermath(1/60);
-        if(view.animateTops)view.animateTops([0,1]);
+        if(view.draw)view.draw(b,alpha,1/60);
         renderTop();afterSt++;
         const w=b.result?b.result.winner:null,rs=b.result?b.result.reason:'決着';
         stEl.textContent=w===0?`🏆 自分の勝利！（${rs}）`:(w===1?`💀 相手の勝利（${rs}）`:'⚖️ 引き分け（時間切れ）');
