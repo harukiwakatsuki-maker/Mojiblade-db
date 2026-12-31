@@ -1,4 +1,4 @@
-import asyncio, json, os, sys, subprocess, pandas as pd
+import asyncio, json, os, sys, time, subprocess, pandas as pd
 from playwright.async_api import async_playwright
 
 GAME_URL = 'https://' + 'tsukuruum.pages.dev' + '/games/moji-blade/'
@@ -32,17 +32,10 @@ async def main():
         for h in ex.get('hands', []):
             done_hands[(h['sp'], round(float(h['pw']), 2), int(h['ang']))] = int(h.get('n', 0))
 
-    p1_todo = []
-    for a in p1_c:
-        sp1 = '左回転' if a['s']==1 else '右回転'
-        key = (sp1, round(float(a['p']), 2), int(a['a']))
-        if not force and key in done_hands and done_hands[key] >= len(p2_c):
-            continue
-        p1_todo.append(a)
-
+    p1_todo = [a for a in p1_c if force or done_hands.get(('左回転' if a['s']==1 else '右回転', round(float(a['p']), 2), int(a['a'])), -1) < len(p2_c)]
     tasks = [(a, b) for a in p1_todo for b in p2_c]
+    print(f'Requested: {len(p1_c)*len(p2_c)} | Skipped: {len(p1_c)*len(p2_c)-len(tasks)} | Running: {len(tasks)}')
     if not tasks:
-        print('100% skipped!')
         return
 
     logs = []
@@ -58,10 +51,7 @@ async def main():
             logs.extend(res)
         await br.close()
 
-    subprocess.run(['git', 'pull', '--rebase', '--autostash'], check=False)
-    latest_db = json.load(open('db.json', encoding='utf-8')) if os.path.exists('db.json') else []
-
-    def merge_summary(cur_db, raw_logs, mc, ml, oc, ol, flip=False):
+    def build_rows(raw_logs, flip=False):
         rows = []
         for x in raw_logs:
             s1, p1, a1 = (x['s2'], x['p2'], x['a2']) if flip else (x['s1'], x['p1'], x['a1'])
@@ -70,26 +60,44 @@ async def main():
             lose = (x['w']==0) if flip else (x['w']==1)
             rows.append({'sp':'左回転' if s1==1 else '右回転','pw':round(float(p1),2),'ang':int(a1),'sp2':'左回転' if s2==1 else '右回転','w':int(win),'l':int(lose),'d':int(x['w'] is None)})
         df = pd.DataFrame(rows)
-        new_hands = {}
+        nh = {}
         for (sp, pw, ang), g in df.groupby(['sp','pw','ang']):
             vl = round(g[g['sp2']=='左回転']['w'].mean()*100,1) if len(g[g['sp2']=='左回転']) else 0
             vr = round(g[g['sp2']=='右回転']['w'].mean()*100,1) if len(g[g['sp2']=='右回転']) else 0
-            new_hands[(sp, round(float(pw),2), int(ang))] = {'sp':sp,'pw':round(float(pw),2),'ang':int(ang),'n':int(len(g)),'w':round(g['w'].mean()*100,1),'l':round(g['l'].mean()*100,1),'d':round(g['d'].mean()*100,1),'vl':vl,'vr':vr}
-        m_key = f'{mc}（{ml}）'
-        prev = next((d for d in cur_db if norm_my(d.get('my'))==norm_my(m_key) and d.get('opp_char')==oc and d.get('opp_font')==ol), None)
-        merged = {}
-        if prev and not force:
-            for h in prev.get('hands', []):
-                merged[(h['sp'], round(float(h['pw']),2), int(h['ang']))] = h
-        merged.update(new_hands)
-        h_list = sorted(merged.values(), key=lambda x:(x['w'], -x['l']), reverse=True)
-        tot_n = sum(h['n'] for h in h_list)
-        return {'my':m_key,'opp_char':oc,'opp_font':ol,'total':tot_n,'hands':h_list}
+            nh[(sp, round(float(pw),2), int(ang))] = {'sp':sp,'pw':round(float(pw),2),'ang':int(ang),'n':int(len(g)),'w':round(g['w'].mean()*100,1),'l':round(g['l'].mean()*100,1),'d':round(g['d'].mean()*100,1),'vl':vl,'vr':vr}
+        return nh
 
-    fwd = merge_summary(latest_db, logs, my_c, my_lbl, opp_c, opp_lbl, False)
-    latest_db = [d for d in latest_db if not (norm_my(d.get('my'))==norm_my(fwd['my']) and d.get('opp_char')==opp_c and d.get('opp_font')==opp_lbl)] + [fwd]
-    if not (my_c==opp_c and my_f==opp_f):
-        rev = merge_summary(latest_db, logs, opp_c, opp_lbl, my_c, my_lbl, True)
-        latest_db = [d for d in latest_db if not (norm_my(d.get('my'))==norm_my(rev['my']) and d.get('opp_char')==my_c and d.get('opp_font')==my_lbl)] + [rev]
-    json.dump(latest_db, open('db.json','w',encoding='utf-8'), ensure_ascii=False)
+    fwd_nh = build_rows(logs, False)
+    rev_nh = build_rows(logs, True) if not (my_c==opp_c and my_f==opp_f) else None
+
+    subprocess.run(['git', 'config', 'user.name', 'github-actions'], check=True)
+    subprocess.run(['git', 'config', 'user.email', 'actions@github.com'], check=True)
+
+    for attempt in range(8):
+        subprocess.run(['git', 'checkout', '--', 'db.json'], check=False)
+        subprocess.run(['git', 'pull', '--rebase', 'origin', 'main'], check=False)
+        cur_db = json.load(open('db.json', encoding='utf-8')) if os.path.exists('db.json') else []
+
+        def apply_merge(db_list, nh, mc, ml, oc, ol):
+            mk = f'{mc}（{ml}）'
+            prev = next((d for d in db_list if norm_my(d.get('my'))==norm_my(mk) and d.get('opp_char')==oc and d.get('opp_font')==ol), None)
+            merged = {} if (not prev or force) else {(h['sp'], round(float(h['pw']),2), int(h['ang'])): h for h in prev.get('hands', [])}
+            merged.update(nh)
+            hl = sorted(merged.values(), key=lambda x:(x['w'], -x['l']), reverse=True)
+            entry = {'my':mk,'opp_char':oc,'opp_font':ol,'total':sum(h['n'] for h in hl),'hands':hl}
+            return [d for d in db_list if not (norm_my(d.get('my'))==norm_my(mk) and d.get('opp_char')==oc and d.get('opp_font')==ol)] + [entry]
+
+        cur_db = apply_merge(cur_db, fwd_nh, my_c, my_lbl, opp_c, opp_lbl)
+        if rev_nh is not None:
+            cur_db = apply_merge(cur_db, rev_nh, opp_c, opp_lbl, my_c, my_lbl)
+        json.dump(cur_db, open('db.json','w',encoding='utf-8'), ensure_ascii=False)
+        subprocess.run(['git', 'add', 'db.json'], check=True)
+        subprocess.run(['git', 'commit', '-m', 'Merge db.json'], check=False)
+        res = subprocess.run(['git', 'push', 'origin', 'main'])
+        if res.returncode == 0:
+            print('Successfully pushed merged db.json!')
+            return
+        time.sleep(2 + attempt)
+    raise RuntimeError('Failed to push after retries')
+
 asyncio.run(main())
