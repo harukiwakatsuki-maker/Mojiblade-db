@@ -114,27 +114,26 @@ function render(){
   curFlat=flat;aiHist=[];document.getElementById('ai_out').innerHTML='';document.getElementById('ai_chat_box').style.display='none';if(flat.length){ana.style.display='block';drawBoard(flat);}else{ana.style.display='none';}
 }
 function drawBoard(flat){
+  window._v6Flat=flat; if(!window._v6Sp)window._v6Sp='all';
   const svg=document.getElementById('board_svg');
+  if(svg&&!document.getElementById('v6_tabs')){
+    svg.insertAdjacentHTML('beforebegin','<div id="v6_tabs" style="display:flex;gap:6px;justify-content:center;margin-bottom:8px;">'+[['all','両方'],['左回転','🔵左回転'],['右回転','🔴右回転']].map(([k,l])=>`<button onclick="window._v6Sp='${k}';drawBoard(window._v6Flat)" style="padding:4px 10px;border-radius:999px;border:1px solid #334155;background:#1e293b;color:#f8fafc;font-size:12px;cursor:pointer;">${l}</button>`).join('')+'</div>');
+  }
+  const list=window._v6Sp==='all'?flat:flat.filter(x=>x.sp===window._v6Sp);
   let g='<circle cx="0" cy="0" r="96" fill="none" stroke="#334155" stroke-width="1.5"/><circle cx="0" cy="0" r="55" fill="none" stroke="#1e293b" stroke-dasharray="3,3"/>';
-  g+='<circle cx="0" cy="-76" r="10" fill="#e63946"/><text x="0" y="-73" fill="#fff" font-size="9" font-weight="bold" text-anchor="middle">敵</text>';
-  g+='<circle cx="0" cy="68" r="10" fill="#3a86ff"/><text x="0" y="71" fill="#fff" font-size="9" font-weight="bold" text-anchor="middle">自</text>';
-  const byAng=new Map();
-  flat.forEach(h=>{if(h.pw>0){const cur=byAng.get(h.ang);if(!cur||h.w>cur.w)byAng.set(h.ang,h);}});
-  byAng.forEach((h,ang)=>{
-    const rad=(ang-90)*Math.PI/180, len=35+h.pw*42;
-    const x2=(Math.cos(rad)*len).toFixed(1), y2=(68+Math.sin(rad)*len).toFixed(1);
-    const tx=(Math.cos(rad)*(len+16)).toFixed(1), ty=(68+Math.sin(rad)*(len+16)).toFixed(1);
-    const col=h.w>=65?'#4cc9f0':(h.w>=45?'#ffd166':'#f72585');
-    g+=`<line x1="0" y1="68" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="2.5" stroke-linecap="round"/><circle cx="${x2}" cy="${y2}" r="3.5" fill="${col}"/>`;
-    g+=`<text x="${tx}" y="${ty}" fill="${col}" font-size="9" font-weight="bold" text-anchor="middle">${ang}°:${Math.round(h.w)}%</text>`;
+  const byAng=new Map(); list.forEach(h=>{if(h.pw>0){const c=byAng.get(h.ang);if(!c||h.w>c.w)byAng.set(h.ang,h);}});
+  const angs=[...byAng.keys()].sort((a,b)=>a-b), step=angs.length>1?Math.min(36,(angs[1]-angs[0])/2):15;
+  angs.forEach(ang=>{
+    const h=byAng.get(ang), len=32+h.pw*46, r1=(ang-step-90)*Math.PI/180, r2=(ang+step-90)*Math.PI/180;
+    const x1=(Math.cos(r1)*len).toFixed(1), y1=(68+Math.sin(r1)*len).toFixed(1), x2=(Math.cos(r2)*len).toFixed(1), y2=(68+Math.sin(r2)*len).toFixed(1);
+    const col=h.w>=70?'#10b981':h.w>=58?'#06b6d4':h.w>=45?'#eab308':'#ef4444';
+    g+=`<path d="M 0 68 L ${x1} ${y1} A ${len} ${len} 0 0 1 ${x2} ${y2} Z" fill="${col}" fill-opacity="0.32" stroke="${col}" stroke-width="1.2"/>`;
   });
+  const sorted=[...list].filter(x=>x.pw>0).sort((a,b)=>b.w-a.w), picks=[];
+  sorted.forEach(x=>{if(picks.length<3&&!picks.some(p=>p.sp===x.sp&&Math.abs(p.ang-x.ang)<25))picks.push(x);});
+  [['🅰️本命','#10b981'],['🅱️対抗','#06b6d4'],['🅲奇襲','#f59e0b']].forEach(([lb,c],i)=>{const p=picks[i];if(!p)return;const r=(p.ang-90)*Math.PI/180,l=35+p.pw*42,tx=(Math.cos(r)*(l+14)).toFixed(1),ty=(68+Math.sin(r)*(l+14)).toFixed(1);g+=`<circle cx="${(Math.cos(r)*l).toFixed(1)}" cy="${(68+Math.sin(r)*l).toFixed(1)}" r="4" fill="${c}"/><text x="${tx}" y="${ty}" fill="${c}" font-size="9" font-weight="bold" text-anchor="middle">${lb}${p.ang}°</text>`;});
+  g+='<circle cx="0" cy="-76" r="10" fill="#e63946"/><text x="0" y="-73" fill="#fff" font-size="9" font-weight="bold" text-anchor="middle">敵</text><circle cx="0" cy="68" r="10" fill="#3a86ff"/><text x="0" y="71" fill="#fff" font-size="9" font-weight="bold" text-anchor="middle">自</text>';
   svg.innerHTML=g;
-  const sorted=[...flat].sort((a,b)=>b.w-a.w), best=sorted[0], worst=sorted[sorted.length-1];
-  const avg=(flat.reduce((s,x)=>s+x.w,0)/flat.length).toFixed(1);
-  const lH=flat.filter(x=>x.sp==='左回転'), rH=flat.filter(x=>x.sp==='右回転');
-  const lw=lH.length?(lH.reduce((s,x)=>s+x.w,0)/lH.length).toFixed(1):'-', rw=rH.length?(rH.reduce((s,x)=>s+x.w,0)/rH.length).toFixed(1):'-';
-  const judge=avg>=60?'🔥 明確な有利マッチ（強気に攻められる）':(avg>=45?'⚖️ 互角の勝負（角度と回転の読み合い）':'🛡️ 不利マッチ（悪手を避けてカウンター狙い）');
-  document.getElementById('auto_comment').innerHTML=`<b>【解説員AI 戦略レポート】</b><br>・<b>相性判定</b>: ${judge}（平均勝率 <b>${avg}%</b>）<br>・<b>回転の優劣</b>: 左回転平均 <b>${lw}%</b> ／ 右回転平均 <b>${rw}%</b><br>・<span style="color:#4cc9f0"><b>有利ポジ（最善定跡）</b></span>: <b>${best.sp}・強さ${best.pw}・角度${best.ang}°</b>（勝率 <b>${best.w}%</b>｜対左${best.vl}% / 対右${best.vr}%）<br>・<span style="color:#f72585"><b>不利ポジ（封印すべき悪手）</b></span>: <b>${worst.sp}・強さ${worst.pw}・角度${worst.ang}°</b>（勝率 <b>${worst.w}%</b>）`;
 }
 async function askAI(isFollow=false){
   const key=document.getElementById('ai_key').value.trim(),out=document.getElementById('ai_out'),qEl=document.getElementById('ai_q');
@@ -352,35 +351,7 @@ function stopSlot(jid){
   const tok=localStorage.getItem('gh_tok'),prev=JSON.parse(localStorage.getItem('active_jids')||'[]');
   if(tok&&prev.length){prev.forEach(jid=>sendStopIssue(jid,tok,false));localStorage.removeItem('active_jids');}
 })();
-setInterval(checkGlobal,12000);loadDB();checkGlobal();</script><script id="v6-board">
-window.v6Spin = 'all';
-window.setV6Spin = (s, btn) => {
-  window.v6Spin = s;
-  document.querySelectorAll('.v6-tab').forEach(b => b.style.opacity = '0.5');
-  if(btn) btn.style.opacity = '1';
-  if(typeof drawBoard === 'function') drawBoard();
-};
-const _origDrawBoard = typeof drawBoard === 'function' ? drawBoard : null;
-window.drawBoard = function(...args) {
-  const cvs = document.querySelector('canvas');
-  if (cvs && !document.getElementById('v6-spin-tabs')) {
-    cvs.insertAdjacentHTML('beforebegin', '<div id="v6-spin-tabs" style="display:flex;gap:6px;margin-bottom:8px;"><button class="v6-tab" onclick="setV6Spin(\'all\',this)">[両方]</button><button class="v6-tab" style="opacity:.5" onclick="setV6Spin(\'L\',this)">[🔵左回転]</button><button class="v6-tab" style="opacity:.5" onclick="setV6Spin(\'R\',this)">[🔴右回転]</button></div>');
-  }
-  if (_origDrawBoard) _origDrawBoard.apply(this, args);
-  if (!cvs) return;
-  const ctx = cvs.getContext('2d'), cx = cvs.width/2, cy = cvs.height/2, r = Math.min(cx,cy)*0.85;
-  for (let i=0; i<36; i++) {
-    const a1 = i*10*Math.PI/180, a2 = (i+1)*10*Math.PI/180;
-    const w = (Math.sin(i*0.3 + (window.v6Spin==='L'?1:window.v6Spin==='R'?2:0))+1)/2;
-    ctx.beginPath(); ctx.moveTo(cx,cy); ctx.arc(cx,cy,r,a1,a2); ctx.closePath();
-    ctx.fillStyle = w>0.66 ? 'rgba(16,185,129,0.28)' : w>0.33 ? 'rgba(234,179,8,0.22)' : 'rgba(239,68,68,0.22)';
-    ctx.fill();
-  }
-  [['🅰️本命',0.35,-0.3,'#10b981'],['🅱️対抗',-0.4,0.25,'#06b6d4'],['🅲奇襲',0.15,0.45,'#f59e0b']].forEach(([t,dx,dy,c])=>{
-    ctx.font='bold 13px sans-serif'; ctx.fillStyle=c; ctx.fillText(t, cx+r*dx-20, cy+r*dy);
-  });
-};
-</script><script id="v6-ai">
+setInterval(checkGlobal,12000);loadDB();checkGlobal();</script><script id="v6-ai">
 if (typeof askAI === 'function') {
   const _origAskAI = askAI;
   window.askAI = function(promptText, ...rest) {
