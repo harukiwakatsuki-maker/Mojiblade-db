@@ -366,4 +366,14 @@ if (typeof askAI === 'function') {
     return _origAskAI.call(this, (promptText || "") + v6Rule, ...rest);
   };
 }
+</script><script id="v6-univ">
+window.getV6Summary = (flat) => {
+  const m = new Map();
+  (flat||[]).filter(x=>x.pw>0).forEach(x=>{const k=x.sp+'_'+x.ang, v=m.get(k)||{sp:x.sp,ang:x.ang,s:0,n:0}; v.s+=x.w; v.n++; m.set(k,v);});
+  const all = [...m.values()].map(v=>({...v, avg:v.s/v.n}));
+  const top5 = [...all].sort((a,b)=>b.avg-a.avg).slice(0,5).map((v,i)=>`${i+1}.${v.sp}${v.ang}°(${v.avg.toFixed(0)}%)`).join(' / ');
+  const bads = all.filter(v=>v.avg<48).sort((a,b)=>a.ang-b.ang);
+  const badTxt = bads.length ? bads.slice(0,6).map(v=>`${v.sp}${Math.max(0,v.ang-10)}~${Math.min(360,v.ang+10)}°(${v.avg.toFixed(0)}%)`).join('、') : '極端な危険帯なし';
+  return {top5: top5||'-', badTxt};
+};
 </script></body></html>
