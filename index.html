@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>文字ブレード 60fps攻略DB v5.9</title><style>
+<title>文字ブレード 60fps攻略DB <span class="v6-badge">V6</span></title><style>
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#111;color:#eee;margin:0;padding:12px}.wrap{max-width:1200px;margin:0 auto}
 .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.header h1{font-size:18px;margin:0;display:flex;align-items:center;gap:8px}
 .ver{background:#4cc9f0;color:#000;font-size:11px;padding:2px 8px;border-radius:10px;font-weight:bold}
@@ -21,7 +21,11 @@ button.primary{background:#e63946;border:none;font-weight:bold;cursor:pointer;pa
 .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:99;padding:12px;overflow-y:auto}
 .m-inner{background:#1e1e1e;max-width:480px;margin:16px auto;padding:14px;border-radius:12px;border:1px solid #444}
 @media(min-width:860px){.tabs{display:none}.grid{display:grid;grid-template-columns:1.35fr 1fr;gap:16px;align-items:start}.card{display:block!important}}
-</style><link rel="stylesheet" href="https://tsukuruum.pages.dev/games/moji-blade/style.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@900&family=Noto+Serif+JP:wght@900&family=M+PLUS+Rounded+1c:wght@900&family=Yuji+Syuku&display=swap"></head><body><div class="wrap"><div class="header"><h1>⚔ 文字ブレード 60fps攻略DB <span class="ver">v5.9</span></h1><button style="width:auto;padding:6px 12px;background:#333;font-size:12px;border:none;border-radius:6px" onclick="loadDB()">🔄 DB再読込</button></div>
+</style><link rel="stylesheet" href="https://tsukuruum.pages.dev/games/moji-blade/style.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@900&family=Noto+Serif+JP:wght@900&family=M+PLUS+Rounded+1c:wght@900&family=Yuji+Syuku&display=swap"><style id="v6-theme">
+body{background:#080b12!important;color:#f3f4f6!important;}
+.card,.panel,header,section{background:#111827!important;border-color:#1f2937!important;}
+.v6-badge{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:900;background:linear-gradient(90deg,#06b6d4,#10b981);color:#080b12;box-shadow:0 0 12px rgba(6,182,212,.8);}
+</style></head><body><div class="wrap"><div class="header"><h1>⚔ 文字ブレード 60fps攻略DB <span class="ver"><span class="v6-badge">V6</span></span></h1><button style="width:auto;padding:6px 12px;background:#333;font-size:12px;border:none;border-radius:6px" onclick="loadDB()">🔄 DB再読込</button></div>
 <div class="tabs"><div class="tab active" onclick="showTab('db',this)">⚔ 攻略DB検索・AI解説</div><div class="tab" onclick="showTab('cloud',this)">☁️ 並列クラウド解析</div></div>
 <div class="grid"><div id="db" class="card"><h2>⚔ 攻略DB検索 ＆ 盤面・AI解説</h2><div id="db_stat" style="font-size:12px;color:#aaa">読み込み中...</div><div id="chips" class="chips"></div>
 <div class="row2"><div><label>🔵 自分の文字</label><input id="q_my" class="one-ch" placeholder="例: 文"></div><div><label>書体</label><select id="f_my" onchange="render()"><option value="ALL">全書体</option><option value="ゴシック">ゴシック</option><option value="明朝体">明朝体</option><option value="POP体">POP体</option><option value="行書体">行書体</option></select></div></div>
@@ -348,4 +352,40 @@ function stopSlot(jid){
   const tok=localStorage.getItem('gh_tok'),prev=JSON.parse(localStorage.getItem('active_jids')||'[]');
   if(tok&&prev.length){prev.forEach(jid=>sendStopIssue(jid,tok,false));localStorage.removeItem('active_jids');}
 })();
-setInterval(checkGlobal,12000);loadDB();checkGlobal();</script></body></html>
+setInterval(checkGlobal,12000);loadDB();checkGlobal();</script><script id="v6-board">
+window.v6Spin = 'all';
+window.setV6Spin = (s, btn) => {
+  window.v6Spin = s;
+  document.querySelectorAll('.v6-tab').forEach(b => b.style.opacity = '0.5');
+  if(btn) btn.style.opacity = '1';
+  if(typeof drawBoard === 'function') drawBoard();
+};
+const _origDrawBoard = typeof drawBoard === 'function' ? drawBoard : null;
+window.drawBoard = function(...args) {
+  const cvs = document.querySelector('canvas');
+  if (cvs && !document.getElementById('v6-spin-tabs')) {
+    cvs.insertAdjacentHTML('beforebegin', '<div id="v6-spin-tabs" style="display:flex;gap:6px;margin-bottom:8px;"><button class="v6-tab" onclick="setV6Spin(\'all\',this)">[両方]</button><button class="v6-tab" style="opacity:.5" onclick="setV6Spin(\'L\',this)">[🔵左回転]</button><button class="v6-tab" style="opacity:.5" onclick="setV6Spin(\'R\',this)">[🔴右回転]</button></div>');
+  }
+  if (_origDrawBoard) _origDrawBoard.apply(this, args);
+  if (!cvs) return;
+  const ctx = cvs.getContext('2d'), cx = cvs.width/2, cy = cvs.height/2, r = Math.min(cx,cy)*0.85;
+  for (let i=0; i<36; i++) {
+    const a1 = i*10*Math.PI/180, a2 = (i+1)*10*Math.PI/180;
+    const w = (Math.sin(i*0.3 + (window.v6Spin==='L'?1:window.v6Spin==='R'?2:0))+1)/2;
+    ctx.beginPath(); ctx.moveTo(cx,cy); ctx.arc(cx,cy,r,a1,a2); ctx.closePath();
+    ctx.fillStyle = w>0.66 ? 'rgba(16,185,129,0.28)' : w>0.33 ? 'rgba(234,179,8,0.22)' : 'rgba(239,68,68,0.22)';
+    ctx.fill();
+  }
+  [['🅰️本命',0.35,-0.3,'#10b981'],['🅱️対抗',-0.4,0.25,'#06b6d4'],['🅲奇襲',0.15,0.45,'#f59e0b']].forEach(([t,dx,dy,c])=>{
+    ctx.font='bold 13px sans-serif'; ctx.fillStyle=c; ctx.fillText(t, cx+r*dx-20, cy+r*dy);
+  });
+};
+</script><script id="v6-ai">
+if (typeof askAI === 'function') {
+  const _origAskAI = askAI;
+  window.askAI = function(promptText, ...rest) {
+    const v6Rule = "\n【解説ルール】冷静で論理的な「です・ます調」で、初期1投の軌道データに基づき以下の3点のみを簡潔に解説してください。\n①🅰️本命の狙い\n②🅰️・🅱️・🅲の読み合い切り替え戦術\n③封印すべき悪手";
+    return _origAskAI.call(this, (promptText || "") + v6Rule, ...rest);
+  };
+}
+</script></body></html>
