@@ -117,23 +117,30 @@ function drawBoard(flat){
   window._v6Flat=flat; if(!window._v6Sp)window._v6Sp='all';
   const svg=document.getElementById('board_svg');
   if(svg&&!document.getElementById('v6_tabs')){
-    svg.insertAdjacentHTML('beforebegin','<div id="v6_tabs" style="display:flex;gap:6px;justify-content:center;margin-bottom:8px;">'+[['all','両方'],['左回転','🔵左回転'],['右回転','🔴右回転']].map(([k,l])=>`<button onclick="window._v6Sp='${k}';drawBoard(window._v6Flat)" style="padding:4px 10px;border-radius:999px;border:1px solid #334155;background:#1e293b;color:#f8fafc;font-size:12px;cursor:pointer;">${l}</button>`).join('')+'</div>');
+    svg.insertAdjacentHTML('beforebegin','<div id="v6_tabs" style="display:flex;gap:6px;justify-content:center;margin-bottom:8px;">'+[['all','両方表示'],['左回転','🔵 左回転のみ'],['右回転','🔴 右回転のみ']].map(([k,l])=>`<button onclick="window._v6Sp='${k}';drawBoard(window._v6Flat)" style="padding:5px 12px;border-radius:999px;border:1px solid #334155;background:${window._v6Sp===k?'#0284c7':'#0f172a'};color:#fff;font-size:11px;font-weight:700;cursor:pointer;">${l}</button>`).join('')+'</div>');
+    svg.insertAdjacentHTML('afterend','<div id="v6_guide" style="margin-top:10px;padding:10px 12px;background:#0f172a;border:1px solid #1e293b;border-radius:10px;font-size:11px;line-height:1.6;color:#cbd5e1;text-align:left;"><div style="font-weight:700;color:#f8fafc;margin-bottom:4px;">🧭 盤面レーダーの見方（自機＝下 ／ 敵機＝上）</div><div>・<b>扇の向き・長さ</b>：初期1投を撃ち出す「角度」と「強さ」</div><div>・<b>扇の色（勝率）</b>：<span style="color:#10b981;font-weight:700;">■緑(70%〜)</span> → <span style="color:#06b6d4;font-weight:700;">■水色(58%〜)</span> → <span style="color:#eab308;font-weight:700;">■黄(45%〜)</span> → <span style="color:#f43f5e;font-weight:700;">■赤(不利)</span></div><div>・<b>3大勝負手</b>：<b style="color:#10b981;">A 本命</b>(最も勝率が高い王道) / <b style="color:#06b6d4;">B 対抗</b>(別角度の安定択) / <b style="color:#f59e0b;">C 奇襲</b>(意表を突く変化球)</div></div>');
   }
   const list=window._v6Sp==='all'?flat:flat.filter(x=>x.sp===window._v6Sp);
-  let g='<circle cx="0" cy="0" r="96" fill="none" stroke="#334155" stroke-width="1.5"/><circle cx="0" cy="0" r="55" fill="none" stroke="#1e293b" stroke-dasharray="3,3"/>';
   const byAng=new Map(); list.forEach(h=>{if(h.pw>0){const c=byAng.get(h.ang);if(!c||h.w>c.w)byAng.set(h.ang,h);}});
-  const angs=[...byAng.keys()].sort((a,b)=>a-b), step=angs.length>1?Math.min(36,(angs[1]-angs[0])/2):15;
-  angs.forEach(ang=>{
-    const h=byAng.get(ang), len=32+h.pw*46, r1=(ang-step-90)*Math.PI/180, r2=(ang+step-90)*Math.PI/180;
+  const angs=[...byAng.keys()].sort((a,b)=>a-b), step=angs.length>1?Math.min(30,(angs[1]-angs[0])*0.52):14;
+  const colOf=w=>w>=70?'#10b981':w>=58?'#06b6d4':w>=45?'#eab308':'#f43f5e';
+  let defs='<defs>', paths='';
+  angs.forEach((ang,i)=>{
+    const h=byAng.get(ang), prev=byAng.get(angs[(i-1+angs.length)%angs.length]), next=byAng.get(angs[(i+1)%angs.length]);
+    const c1=colOf((h.w+prev.w)/2), c2=colOf(h.w), c3=colOf((h.w+next.w)/2);
+    const len=34+h.pw*48, r1=(ang-step-90)*Math.PI/180, r2=(ang+step-90)*Math.PI/180;
     const x1=(Math.cos(r1)*len).toFixed(1), y1=(68+Math.sin(r1)*len).toFixed(1), x2=(Math.cos(r2)*len).toFixed(1), y2=(68+Math.sin(r2)*len).toFixed(1);
-    const col=h.w>=70?'#10b981':h.w>=58?'#06b6d4':h.w>=45?'#eab308':'#ef4444';
-    g+=`<path d="M 0 68 L ${x1} ${y1} A ${len} ${len} 0 0 1 ${x2} ${y2} Z" fill="${col}" fill-opacity="0.32" stroke="${col}" stroke-width="1.2"/>`;
+    defs+=`<linearGradient id="sg${i}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="${c1}"/><stop offset="50%" stop-color="${c2}"/><stop offset="100%" stop-color="${c3}"/></linearGradient>`;
+    paths+=`<path d="M 0 68 L ${x1} ${y1} A ${len} ${len} 0 0 1 ${x2} ${y2} Z" fill="url(#sg${i})" fill-opacity="0.45"/>`;
   });
+  defs+='</defs>';
+  let g=defs+'<circle cx="0" cy="0" r="96" fill="#080b12" stroke="#334155" stroke-width="1"/><circle cx="0" cy="0" r="55" fill="none" stroke="#1e293b" stroke-dasharray="3,3"/>'+paths;
   const sorted=[...list].filter(x=>x.pw>0).sort((a,b)=>b.w-a.w), picks=[];
-  sorted.forEach(x=>{if(picks.length<3&&!picks.some(p=>p.sp===x.sp&&Math.abs(p.ang-x.ang)<25))picks.push(x);});
-  [['🅰️本命','#10b981'],['🅱️対抗','#06b6d4'],['🅲奇襲','#f59e0b']].forEach(([lb,c],i)=>{const p=picks[i];if(!p)return;const r=(p.ang-90)*Math.PI/180,l=35+p.pw*42,tx=(Math.cos(r)*(l+14)).toFixed(1),ty=(68+Math.sin(r)*(l+14)).toFixed(1);g+=`<circle cx="${(Math.cos(r)*l).toFixed(1)}" cy="${(68+Math.sin(r)*l).toFixed(1)}" r="4" fill="${c}"/><text x="${tx}" y="${ty}" fill="${c}" font-size="9" font-weight="bold" text-anchor="middle">${lb}${p.ang}°</text>`;});
-  g+='<circle cx="0" cy="-76" r="10" fill="#e63946"/><text x="0" y="-73" fill="#fff" font-size="9" font-weight="bold" text-anchor="middle">敵</text><circle cx="0" cy="68" r="10" fill="#3a86ff"/><text x="0" y="71" fill="#fff" font-size="9" font-weight="bold" text-anchor="middle">自</text>';
+  sorted.forEach(x=>{if(picks.length<3&&!picks.some(p=>p.sp===x.sp&&Math.abs(p.ang-x.ang)<28))picks.push(x);});
+  [['A 本命','#10b981'],['B 対抗','#06b6d4'],['C 奇襲','#f59e0b']].forEach(([lb,c],i)=>{const p=picks[i];if(!p)return;const r=(p.ang-90)*Math.PI/180,l=34+p.pw*48,px=Math.cos(r)*l,py=68+Math.sin(r)*l,bx=Math.max(-66,Math.min(66,Math.cos(r)*(l+18))),by=Math.max(-84,Math.min(84,68+Math.sin(r)*(l+18)));g+=`<line x1="${px.toFixed(1)}" y1="${py.toFixed(1)}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" stroke="${c}" stroke-width="1"/><circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="3" fill="${c}"/><rect x="${(bx-24).toFixed(1)}" y="${(by-7.5).toFixed(1)}" width="48" height="14" rx="7" fill="#080b12" stroke="${c}" stroke-width="1"/><text x="${bx.toFixed(1)}" y="${(by+2.5).toFixed(1)}" fill="${c}" font-size="7.5" font-weight="bold" text-anchor="middle">${lb} ${p.ang}°</text>`;});
+  g+='<circle cx="0" cy="-76" r="9" fill="#e11d48"/><text x="0" y="-73" fill="#fff" font-size="8.5" font-weight="bold" text-anchor="middle">敵</text><circle cx="0" cy="68" r="9" fill="#0284c7"/><text x="0" y="71" fill="#fff" font-size="8.5" font-weight="bold" text-anchor="middle">自</text>';
   svg.innerHTML=g;
+  const ac=document.getElementById('auto_comment');if(ac&&picks[0])ac.innerHTML=`<b>【解説員AI 戦略レポート】</b><br>・<b style="color:#10b981">A 本命</b>：<b>${picks[0].sp}・強さ${picks[0].pw}・角度${picks[0].ang}°</b>（勝率<b>${picks[0].w}%</b>）`+(picks[1]?`<br>・<b style="color:#06b6d4">B 対抗</b>：<b>${picks[1].sp}・強さ${picks[1].pw}・角度${picks[1].ang}°</b>（勝率<b>${picks[1].w}%</b>）`:'')+(picks[2]?`<br>・<b style="color:#f59e0b">C 奇襲</b>：<b>${picks[2].sp}・強さ${picks[2].pw}・角度${picks[2].ang}°</b>（勝率<b>${picks[2].w}%</b>）`:'');
 }
 async function askAI(isFollow=false){
   const key=document.getElementById('ai_key').value.trim(),out=document.getElementById('ai_out'),qEl=document.getElementById('ai_q');
