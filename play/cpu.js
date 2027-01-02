@@ -1,88 +1,130 @@
 import { predictWinRates } from './ai_model.js';
 export class MojiBladeCPU {
   constructor() {
-    this.db = []; this.loaded = false;
+    this.db = [];
     this.fontMap = {gothic:'ゴシック',mincho:'明朝体',pop:'POP体',brush:'行書体','ゴシック':'ゴシック','明朝体':'明朝体','POP':'POP体','POP体':'POP体','行書体':'行書体'};
-    this.oppSpinHistory = { left: 1, right: 1 };
-    this._initBadge(); this.init();
+    this.oppSpinHistory = [];
+    this.tacticPenalty = { frontLeft:0, frontRight:0, angleLeft:0, angleRight:0, techMid:0 };
+    this.lastTactic = null;
+    this.lastMatchKey = '';
+    this._initBadge();
+    this.init();
   }
   _initBadge() {
     if (typeof document === 'undefined') return;
-    const old = document.getElementById('mb-cpu-badge'); if (old) old.remove();
-    const b = document.createElement('div'); b.id = 'mb-cpu-badge';
+    const old = document.getElementById('mb-cpu-badge');
+    if (old) old.remove();
+    const b = document.createElement('div');
+    b.id = 'mb-cpu-badge';
     b.style.cssText = 'position:fixed;top:10px;right:10px;z-index:99999;background:rgba(15,23,42,0.92);color:#c084fc;padding:6px 12px;border-radius:20px;font:bold 11px sans-serif;box-shadow:0 2px 8px rgba(0,0,0,0.45);pointer-events:none;max-width:88vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
-    b.textContent = '🧠 AIモデル起動中...'; document.body.appendChild(b); this.badge = b;
+    b.textContent = '🧠 AIモデル起動中...';
+    document.body.appendChild(b);
+    this.badge = b;
   }
-  _setBadge(t, c = '#c084fc') { if (this.badge) { this.badge.textContent = t; this.badge.style.color = c; } }
+  _setBadge(t, c = '#c084fc') {
+    if (this.badge) { this.badge.textContent = t; this.badge.style.color = c; }
+  }
   async init() {
     try {
       const res = await fetch('../db.json?t=' + Date.now());
-      this.db = await res.json(); this.loaded = true;
-      this._setBadge('🧠 読み合いAI待機中 (DB:' + this.db.length + '件+NN)', '#c084fc');
-    } catch (e) { this._setBadge('🧠 NN単体AIモードで動作中', '#38bdf8'); }
+      this.db = await res.json();
+      this._setBadge('🧠 学習AI待機中 (DB:' + this.db.length + '件+NN)', '#c084fc');
+    } catch (e) {
+      this._setBadge('🧠 NN単体AIモードで動作中', '#38bdf8');
+    }
   }
-  _extractInfo(glyphObj, isCom) {
-    let charStr = '', rawFont = '';
-    if (glyphObj) {
-      charStr = glyphObj.char || glyphObj.character || glyphObj.text || '';
-      rawFont = glyphObj.font || glyphObj.fontId || glyphObj.fontKey || glyphObj.style || '';
-      if (!rawFont && typeof glyphObj === 'object') {
-        for (const v of Object.values(glyphObj)) { if (typeof v === 'string' && this.fontMap[v]) { rawFont = v; break; } }
+  _extractInfo(g, isCom) {
+    let ch = '', rf = '';
+    if (g) {
+      ch = g.char || g.character || g.text || '';
+      rf = g.font || g.fontId || g.fontKey || g.style || '';
+      if (!rf && typeof g === 'object') {
+        for (const v of Object.values(g)) { if (typeof v === 'string' && this.fontMap[v]) { rf = v; break; } }
       }
     }
-    if (!charStr && typeof document !== 'undefined') {
-      const el = document.getElementById(isCom ? 'com-char' : 'player-char'); if (el) charStr = el.textContent.trim();
+    if (!ch && typeof document !== 'undefined') {
+      const el = document.getElementById(isCom ? 'com-char' : 'player-char');
+      if (el) ch = el.textContent.trim();
     }
-    if (!rawFont && typeof document !== 'undefined') {
+    if (!rf && typeof document !== 'undefined') {
       const btns = Array.from(document.querySelectorAll('button')).filter(b => ['ゴシック','明朝体','POP','POP体','行書体'].includes(b.textContent.trim()));
-      const half = Math.floor(btns.length / 2), group = isCom ? btns.slice(half) : btns.slice(0, half);
-      const active = group.find(b => b.getAttribute('aria-pressed')==='true' || b.classList.contains('is-active') || b.classList.contains('active') || b.classList.contains('selected'));
-      if (active) rawFont = active.textContent.trim();
+      const half = Math.floor(btns.length / 2);
+      const grp = isCom ? btns.slice(half) : btns.slice(0, half);
+      const act = grp.find(b => b.getAttribute('aria-pressed')==='true' || b.classList.contains('is-active') || b.classList.contains('active') || b.classList.contains('selected'));
+      if (act) rf = act.textContent.trim();
     }
-    return { char: charStr || (isCom ? '字' : '文'), font: this.fontMap[rawFont] || 'ゴシック' };
+    return { char: ch || (isCom ? '字' : '文'), font: this.fontMap[rf] || 'ゴシック' };
   }
-  recordPlayerSpin(d) { if (d === 1) this.oppSpinHistory.left++; if (d === -1) this.oppSpinHistory.right++; }
-  decideAction(cpuGlyph, oppGlyph) {
-    const cpu = this._extractInfo(cpuGlyph, true), opp = this._extractInfo(oppGlyph, false);
+  recordPlayerSpin(d) {
+    if (d !== 1 && d !== -1) return;
+    this.oppSpinHistory.push(d);
+    if (this.oppSpinHistory.length > 10) this.oppSpinHistory.shift();
+  }
+  recordMatchOutcome(aiWon) {
+    if (!this.lastTactic) return;
+    if (aiWon) this.tacticPenalty[this.lastTactic] = Math.max(2, this.tacticPenalty[this.lastTactic] - 3);
+    else this.tacticPenalty[this.lastTactic] += 15;
+  }
+  decideAction(cpuG, oppG) {
+    const cpu = this._extractInfo(cpuG, true), opp = this._extractInfo(oppG, false);
     const myKey = cpu.char + '（' + cpu.font + '）';
-    const total = this.oppSpinHistory.left + this.oppSpinHistory.right;
-    const lRate = this.oppSpinHistory.left / total, rRate = this.oppSpinHistory.right / total;
+    const mKey = myKey + '_vs_' + opp.char + '（' + opp.font + '）';
+    if (this.lastMatchKey !== mKey) {
+      this.lastMatchKey = mKey;
+      this.tacticPenalty = { frontLeft:0, frontRight:0, angleLeft:0, angleRight:0, techMid:0 };
+    }
+    let lRate = 0.5, rRate = 0.5;
+    if (this.oppSpinHistory.length > 0) {
+      const lc = this.oppSpinHistory.filter(s => s === 1).length;
+      lRate = (lc + 1) / (this.oppSpinHistory.length + 2);
+      rRate = 1 - lRate;
+    }
     const entry = this.db.find(i => i.my === myKey && i.opp_char === opp.char && i.opp_font === opp.font);
     const pool = [];
     if (entry && entry.hands) {
       for (const h of entry.hands) {
-        if (h.n < 8) continue;
+        if (h.n < 6) continue;
         const spDir = h.sp === '左回転' ? 1 : -1;
-        const aiPred = predictWinRates(cpu.char, cpu.font, opp.char, opp.font, h.ang, h.pw, spDir);
-        const oneSided = (h.vl === 0 && h.vr > 0) || (h.vr === 0 && h.vl > 0);
-        const empScore = oneSided ? h.w : (h.vl * lRate + h.vr * rRate);
-        const aiScore = aiPred.vl * lRate + aiPred.vr * rRate;
-        pool.push({ ang: h.ang, pw: h.pw, spDir, score: empScore * 0.8 + aiScore * 0.2, source: '実測+AI' });
+        const ai = predictWinRates(cpu.char, cpu.font, opp.char, opp.font, h.ang, h.pw, spDir);
+        const one = (h.vl === 0 && h.vr > 0) || (h.vr === 0 && h.vl > 0);
+        const emp = one ? h.w : (h.vl * lRate + h.vr * rRate);
+        pool.push({ ang: h.ang, pw: h.pw, spDir, score: emp * 0.75 + (ai.vl * lRate + ai.vr * rRate) * 0.25, source: '実測+AI' });
       }
     }
-    const angles = [-135,-90,-60,-45,-30,-15,0,15,30,45,60,90,135], powers = [0.55,0.75,0.9,1.0], spins = [1,-1];
-    for (const ang of angles) for (const pw of powers) for (const spDir of spins) {
-      const pred = predictWinRates(cpu.char, cpu.font, opp.char, opp.font, ang, pw, spDir);
-      pool.push({ ang, pw, spDir, score: pred.vl * lRate + pred.vr * rRate, source: 'AI予測' });
+    for (const ang of [-140,-110,-80,-60,-45,-30,-15,0,15,30,45,60,80,110,140]) {
+      for (const pw of [0.55,0.72,0.88,1.0]) {
+        for (const spDir of [1,-1]) {
+          const p = predictWinRates(cpu.char, cpu.font, opp.char, opp.font, ang, pw, spDir);
+          pool.push({ ang, pw, spDir, score: p.vl * lRate + p.vr * rRate, source: 'AI予測' });
+        }
+      }
     }
-    const buckets = { frontLeft:null, frontRight:null, angleLeft:null, angleRight:null, techMid:null };
+    const bkts = { frontLeft:[], frontRight:[], angleLeft:[], angleRight:[], techMid:[] };
     pool.sort((a, b) => b.score - a.score);
-    for (const item of pool) {
-      const isFront = Math.abs(item.ang) <= 25;
-      if (item.pw <= 0.8 && !buckets.techMid) buckets.techMid = item;
-      if (item.spDir === 1 && isFront && !buckets.frontLeft) buckets.frontLeft = item;
-      if (item.spDir === -1 && isFront && !buckets.frontRight) buckets.frontRight = item;
-      if (item.spDir === 1 && !isFront && !buckets.angleLeft) buckets.angleLeft = item;
-      if (item.spDir === -1 && !isFront && !buckets.angleRight) buckets.angleRight = item;
+    for (const it of pool) {
+      const fr = Math.abs(it.ang) <= 22;
+      if (it.pw <= 0.78 && bkts.techMid.length < 3) bkts.techMid.push(it);
+      if (it.spDir === 1 && fr && bkts.frontLeft.length < 3) bkts.frontLeft.push(it);
+      if (it.spDir === -1 && fr && bkts.frontRight.length < 3) bkts.frontRight.push(it);
+      if (it.spDir === 1 && !fr && bkts.angleLeft.length < 3) bkts.angleLeft.push(it);
+      if (it.spDir === -1 && !fr && bkts.angleRight.length < 3) bkts.angleRight.push(it);
     }
-    const diverse = Object.values(buckets).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, 4);
-    const maxS = diverse[0].score, weights = diverse.map(c => Math.exp((c.score - maxS) / 4.0));
-    const sumW = weights.reduce((a, b) => a + b, 0);
-    let r = Math.random() * sumW, chosen = diverse[0];
-    for (let i = 0; i < diverse.length; i++) { r -= weights[i]; if (r <= 0) { chosen = diverse[i]; break; } }
-    const jitter = (Math.random() - 0.5) * 3.0, spLabel = chosen.spDir === 1 ? '左回転' : '右回転';
-    this._setBadge('🧠 [' + chosen.source + '] ' + myKey + ' 勝率' + chosen.score.toFixed(1) + '% (' + spLabel + '/pw:' + chosen.pw + '/' + Math.round(chosen.ang) + '°)', chosen.source === '実測+AI' ? '#38bdf8' : '#c084fc');
-    return { angle: ((chosen.ang + jitter) * Math.PI) / 180, power: chosen.pw, spinDirection: chosen.spDir };
+    const div = [];
+    for (const [tn, list] of Object.entries(bkts)) {
+      if (!list.length) continue;
+      const pk = list[Math.floor(Math.random() * list.length)];
+      div.push({ ...pk, tactic: tn, adj: pk.score - (this.tacticPenalty[tn] || 0) });
+    }
+    div.sort((a, b) => b.adj - a.adj);
+    const maxS = div[0].adj, wts = div.map(c => Math.exp((c.adj - maxS) / 12.0));
+    let r = Math.random() * wts.reduce((a, b) => a + b, 0), ch = div[0];
+    for (let i = 0; i < div.length; i++) { r -= wts[i]; if (r <= 0) { ch = div[i]; break; } }
+    this.lastTactic = ch.tactic;
+    this.tacticPenalty[ch.tactic] = (this.tacticPenalty[ch.tactic] || 0) + 6;
+    const jit = (Math.random() - 0.5) * 4.0, spL = ch.spDir === 1 ? '左回転' : '右回転';
+    const note = this.oppSpinHistory.length > 0 ? ' [読み:左' + Math.round(lRate*100) + '%]' : '';
+    this._setBadge('🧠 [' + ch.source + '] ' + myKey + ' ' + spL + ' pw:' + ch.pw + ' ' + Math.round(ch.ang) + '°' + note, ch.source === '実測+AI' ? '#38bdf8' : '#c084fc');
+    return { angle: ((ch.ang + jitter) * Math.PI) / 180, power: chosen.pw, spinDirection: chosen.spDir };
   }
 }
 export const cpuAI = new MojiBladeCPU();
