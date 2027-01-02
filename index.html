@@ -155,11 +155,19 @@ async function askAI(isFollow=false){
         if(pick)aiModel=mList.find(id=>id.toLowerCase().includes(pick));else if(mList.length)aiModel=mList[0];
       }catch(e){}
     }
-    const sorted=[...curFlat].sort((a,b)=>b.w-a.w);
-    const top8=sorted.slice(0,8).map(h=>`${h.sp}/強${h.pw}/角${h.ang}°:勝率${h.w}%(対左${h.vl}%,対右${h.vr}%)`).join(' / ');
-    const bot4=sorted.slice(-4).map(h=>`${h.sp}/強${h.pw}/角${h.ang}°:勝率${h.w}%`).join(' / ');
-    const target=sorted[0]?`${sorted[0].my} vs ${sorted[0].opp_char}(${sorted[0].opp_font})`:'対戦データ';
-    aiHist.push({role:'system',content:`あなたは『文字ブレード』の冷静沈着なデータ分析AIです。感情表現・精神論・感嘆符（！）を一切使わず、落ち着いた「です・ます調」で、勝率・対左勝率・対右勝率・角度・強さの数値根拠のみに基づいて極めて論理的かつ簡潔に分析・回答してください。現在分析中の対戦は【${target}】です。高勝率手:[${top8}] 低勝率手:[${bot4}]`});
+    const m=new Map();curFlat.filter(x=>x.pw>0).forEach(x=>{const k=x.sp+'_'+x.ang,v=m.get(k)||{sp:x.sp,ang:x.ang,s:0,n:0,min:999};v.s+=x.w;v.n++;v.min=Math.min(v.min,x.w);m.set(k,v);});
+    const univ=[...m.values()].map(v=>({...v,avg:v.s/v.n})).sort((a,b)=>b.avg-a.avg);
+    const safeHands=univ.slice(0,5).map(v=>`${v.sp}・${v.ang}°付近(全強さ平均${v.avg.toFixed(0)}%/最低${Math.round(v.min)}%)`).join(' / ');
+    const dangerZones=univ.filter(v=>v.avg<48).sort((a,b)=>a.ang-b.ang).slice(0,5).map(v=>`${v.sp}・${Math.max(-180,v.ang-15)}°〜${Math.min(180,v.ang+15)}°付近(平均${v.avg.toFixed(0)}%)`).join(' / ')||'極端な地雷なし';
+    const target=curFlat[0]?`${curFlat[0].my} vs ${curFlat[0].opp_char}(${curFlat[0].opp_font})`:'対戦データ';
+    const sysRule=`あなたは対戦ゲーム『文字ブレード』のランクマ専属コーチです。人間は「強さ0.73」のような精密な力加減を毎回再現できない前提で、以下のルールを厳守し冷静な「です・ます調」で簡潔に解説してください。
+・小数点つきの強さ（0.73など）は絶対に言わず、「強め」「中くらい」「弱め」「どの強さでもOK」と人間の感覚で表現する。
+・細かく考えず、ランクマで適当に混ぜて撃つだけで勝手に読み合いになる【実戦用手札（回転とざっくりした角度）3〜4選】を提示する。
+・事故りやすい【封印すべき危険ゾーン（角度帯）】を1〜2行で警告する。
+【対戦】${target}
+【どの強さでも安定する候補】${safeHands}
+【勝率が低い危険ゾーン】${dangerZones}`;
+    aiHist.push({role:'system',content: sysRule});
     aiHist.push({role:'user',content:'この対戦データについて、①最も期待値が高い打ち手と数値根拠、②期待値が低く避けるべき打ち手、③相手の回転方向（左・右）に応じた最適解を、感情を交えず220文字以内のです・ます調で論理的に要約してください。'});
   }else{
     const q=qEl.value.trim();if(!q)return;qEl.value='';
