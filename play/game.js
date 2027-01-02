@@ -212,7 +212,7 @@ function updateSpinDirectionButton(){
  comButton.classList.toggle('is-clockwise',comSpinDirection===-1);
  comButton.setAttribute('aria-pressed',String(comSpinDirection===-1));
  comButton.setAttribute('aria-label',`${mode==='local'?'2P':'COM'}の回転方向：${comSpinDirection===1?'左回転（反時計回り）':'右回転（時計回り）'}。押すと切り替え`);
- $('com-spin-direction-label').textContent=comSpinDirection===1?'左':'右';
+ if(mode!=='local'){comButton.disabled=true;comButton.style.opacity='0.55';comButton.style.pointerEvents='none';$('com-spin-direction-label').textContent='AI自動';}else{comButton.disabled=false;comButton.style.opacity='1';comButton.style.pointerEvents='auto';$('com-spin-direction-label').textContent=comSpinDirection===1?'左':'右';}
  if(mode==='room'&&ranked?.free&&ranked.privateRoom&&updateRoomStageSelection())return;
  $('stage-dialog-note').textContent=mode==='scout'?'最初の発射まで選択できます。挑戦中は同じステージで固定されます。':mode==='challenge'?'1戦目だけ選択できます。連勝中は同じステージで固定されます。':'変更すると、両方の発射準備をやり直します。';
  updateMatchSettingControls();
@@ -221,7 +221,7 @@ function updateSpinDirectionButton(){
 function toggleComSpinDirection(){
  if(!['standard','local'].includes(mode)||phase!=='ready'||busy||!battle||$('stage-dialog').open||renderRecovery.blocked||mode==='local'&&localActions[1])return;
  comSpinDirection*=-1;
- if(mode==='standard')battle.comLaunch.spinDirection=comSpinDirection;
+ if(mode==='standard')return;
  updateSpinDirectionButton();save();
 }
 function toggleSpinDirection(){
@@ -1382,7 +1382,7 @@ function lockLocalAction(index){
  const aim=localAim[index];localActions[index]={angle:aim.angle,power:aim.power,spinDirection:index===0?spinDirection:comSpinDirection};aim.visible=true;updateAim();updateSpinDirectionButton();
  $('player-label').textContent=localActions[0]?'1P ✓':'1P';$('opponent-label').textContent=localActions[1]?'2P ✓':'2P';
  if(localActions.every(Boolean)){
-  if(!battle.launchPair(localActions))return;
+  if(localActions[0])cpuAI.recordPlayerSpin(localActions[0].spinDirection);if(!battle.launchPair(localActions))return;
   $('player-label').textContent='1P';$('opponent-label').textContent='2P';startMatchVideo();sound.launch();showPhase('battle');
  }else $('phase-label').textContent=localActions[0]?'2P の発射待ち':'1P の発射待ち';
 }
@@ -2020,4 +2020,17 @@ if (typeof document !== 'undefined') {
     const comSpinRow = document.getElementById('com-spin-controls') || document.querySelector('[data-com-spin]');
     if (comSpinRow) comSpinRow.style.opacity = '0.4';
   }, 1000);
+}
+
+if(typeof document!=='undefined'&&!window.__mb_ai_obs){
+  window.__mb_ai_obs=true;let done=false;
+  setInterval(()=>{
+    const r=document.getElementById('result');
+    if(!r||r.hidden||!r.offsetParent){done=false;return;}
+    if(done)return;
+    const t=(document.getElementById('result-title')?.textContent||'').toUpperCase();
+    const row=document.getElementById('result-opponent-row');
+    if(t.includes('WIN')||row?.dataset.outcome==='win'){done=true;cpuAI.recordMatchOutcome(false);}
+    else if(t.includes('LOSE')||row?.dataset.outcome==='lose'){done=true;cpuAI.recordMatchOutcome(true);}
+  },400);
 }
