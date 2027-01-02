@@ -1,0 +1,44 @@
+/* 文字ブレードのスマホ版で、どの画面でも下に出す320×50のバナー。 */
+.moji-mobile-ad {
+  position: fixed;
+  left: 50%;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  z-index: 2;
+  width: 320px;
+  height: 50px;
+  margin-left: -160px;
+}
+.moji-mobile-ad > .adsbygoogle {
+  display: inline-block;
+  width: 320px;
+  height: 50px;
+}
+
+/* HOME: leave room for the banner at the end of the page. */
+.moji-mobile-banner body {
+  padding-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 74px);
+}
+
+/* Match: controls pinned to the bottom edge move up above the banner. */
+.moji-mobile-banner :is(.spin-direction:not(.com-spin-direction), .com-back, .stage-select,
+  .camera-hint, .ranked-practice-label, .ranked-overlay.is-failed, .scout-reselect) {
+  margin-bottom: 62px;
+}
+.moji-mobile-banner :is(.scout-panel, .lobby-bottom) { margin-bottom: 78px; }
+/* Short phones: one row of controls, so they stay off the arena. */
+@media (max-height: 600px) {
+  .moji-mobile-banner body:not([data-room-lobby="true"]) :is(.spin-direction:not(.com-spin-direction), .stage-select) {
+    bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  .moji-mobile-banner body:not([data-room-lobby="true"]) .stage-select { left: 72px; }
+}
+
+/* Result buttons and the opponent intro end 24px above the banner. */
+.moji-mobile-banner body :is(#result, .ranked-versus) {
+  padding-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 74px);
+}
+
+/* While typing on Android the keyboard shrinks the page; keep the field clear. */
+@media (max-height: 420px) {
+  .moji-mobile-ad { visibility: hidden; }
+}

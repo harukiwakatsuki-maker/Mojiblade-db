@@ -1,0 +1,4 @@
+.game-result-ad.game-home-ad {
+  position: absolute;
+  inset-block-start: calc(50dvh - 300px);
+}

@@ -1,0 +1,23 @@
+/* The old site back control is placed in the title row on the game HOME. */
+body{padding-top:0!important;--game-header-height:0px!important}
+main{padding-top:16px!important}
+.app-selection-heading{grid-template-columns:minmax(max-content,1fr) auto minmax(0,1fr)}
+.back.game-home-link{
+ grid-area:1 / 1;justify-self:start;align-self:center;transform:translateY(-2px);
+ display:flex;align-items:center;box-sizing:border-box;width:max-content;height:44px;min-height:44px;padding:0 16px;
+ border:1px solid #7d8791;border-radius:999px;background:#edf1f5;color:#46515e;box-shadow:0 3px 0 rgba(0,0,0,.35);
+ font:700 13px/1 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;letter-spacing:normal;white-space:nowrap;text-decoration:none;
+}
+.back.game-home-link:hover{background:#edf1f5;color:#46515e;border-color:#7d8791}
+.back.game-home-link:active{transform:translateY(0);box-shadow:0 1px 0 rgba(0,0,0,.35)}
+.back.game-home-link:focus-visible{outline:2px solid #4478d2;outline-offset:3px}
+/* PC: same corner as the other games, clear of the 160px side ad. */
+@media (min-width:760px){
+ .app-selection-heading{grid-template-columns:48px minmax(0,1fr) 48px}
+ .back.game-home-link{position:fixed;z-index:3;left:14px;top:14px;transform:none}
+ .back.game-home-link:active{transform:translateY(2px)}
+}
+@media (min-width:1280px) and (min-height:680px) and (hover:hover) and (pointer:fine){
+ .back.game-home-link{left:200px}
+}
+@media (max-width:350px){.back.game-home-link{padding:0 10px}}

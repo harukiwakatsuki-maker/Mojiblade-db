@@ -1,0 +1,13 @@
+import {CONFIG} from './config.js';
+export const ARENA_CAMERA_LIMITS=Object.freeze({minElevation:0,maxElevation:Math.PI/2,minZoom:.65,maxZoom:1.6,dragSensitivity:.006,wheelSensitivity:.0015,responseSeconds:.075});
+const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+const shortest=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
+export class ArenaCameraOrbit{
+ constructor(height=CONFIG.cameraHeight,distance=CONFIG.cameraDistance){this.height=Number.isFinite(height)&&height>0?height:1;this.distance=Number.isFinite(distance)&&distance>0?distance:1;this.baseElevation=Math.atan2(this.height,this.distance);this.reset();}
+ reset(){this.yaw=this.currentYaw=0;this.elevation=this.currentElevation=this.baseElevation;this.zoom=this.currentZoom=1;}
+ drag(dx,dy){if(!Number.isFinite(dx)||!Number.isFinite(dy)||(dx===0&&dy===0))return;const a=this.yaw-dx*ARENA_CAMERA_LIMITS.dragSensitivity;this.yaw=Math.atan2(Math.sin(a),Math.cos(a));this.elevation=clamp(this.elevation+dy*ARENA_CAMERA_LIMITS.dragSensitivity,ARENA_CAMERA_LIMITS.minElevation,ARENA_CAMERA_LIMITS.maxElevation);}
+ zoomBy(factor){if(!Number.isFinite(factor)||factor<=0)return;this.zoom=clamp(this.zoom*factor,ARENA_CAMERA_LIMITS.minZoom,ARENA_CAMERA_LIMITS.maxZoom);}
+ update(dt=0){if(!Number.isFinite(dt)||dt<=0)return;const a=1-Math.exp(-Math.min(.1,dt)/ARENA_CAMERA_LIMITS.responseSeconds),yaw=shortest(this.currentYaw,this.yaw),elevation=this.elevation-this.currentElevation,zoom=this.zoom-this.currentZoom;this.currentYaw=Math.abs(yaw)*(1-a)<1e-5?this.yaw:this.currentYaw+yaw*a;this.currentYaw=Math.atan2(Math.sin(this.currentYaw),Math.cos(this.currentYaw));this.currentElevation=Math.abs(elevation)*(1-a)<1e-5?this.elevation:this.currentElevation+elevation*a;this.currentZoom=Math.abs(zoom)*(1-a)<1e-5?this.zoom:this.currentZoom+zoom*a;}
+ up(out={}){const yaw=this.currentYaw,elevation=this.currentElevation;if(yaw===0&&elevation===this.baseElevation){out.x=0;out.y=1;out.z=0;return out;}const s=Math.sin(elevation);out.x=-Math.sin(yaw)*s;out.y=elevation===Math.PI/2?0:Math.cos(elevation);out.z=-Math.cos(yaw)*s;return out;}
+ position(stageScale=1,out={}){const scale=Number.isFinite(stageScale)&&stageScale>0?stageScale:1,yaw=this.currentYaw,elevation=this.currentElevation,zoom=this.currentZoom;if(yaw===0&&elevation===this.baseElevation&&zoom===1){out.x=0;out.y=this.height*scale;out.z=this.distance*scale;return out;}const radius=Math.hypot(this.height,this.distance)*scale*zoom,flat=elevation===Math.PI/2?0:radius*Math.cos(elevation);out.x=flat*Math.sin(yaw);out.y=radius*Math.sin(elevation);out.z=flat*Math.cos(yaw);return out;}
+}
