@@ -398,8 +398,13 @@ async function generate(reuse=false,seamless=false){
   const char=validateCharacter(selectedPlayer,regulation,library.supports),enemy=mode!=='challenge'&&reuse&&selectedCom?validateCharacter(selectedCom,regulation,comLibrary.supports):mode==='challenge'?(await drawChallengeEnemy([[comFontId,comLibrary]],{previous:selectedCom})).glyph:chooseCOM();
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   const glyphs=[library.get(char,regulation),comLibrary.get(enemy,regulation)];view ||= new ArenaView($('arena'),renderRecovery.quality,{goldFor:collectionGoldFor,rainbowFor:collectionRainbowFor,skinFor:collectionSkinFor});
-  const comLaunch=createComLaunch(mode==='challenge'?'strong':difficulty);
-  if(mode==='standard')comLaunch.spinDirection=comSpinDirection;
+  const comLaunch = (mode === 'standard' && glyphs && glyphs.length >= 2)
+  ? cpuAI.decideAction(glyphs[1], glyphs[0])
+  : (() => {
+      const c = createComLaunch(mode === 'challenge' ? 'strong' : difficulty);
+      if (mode === 'standard') c.spinDirection = comSpinDirection;
+      return c;
+    })();
   const stageId=stageForMode(mode==='challenge'?challengeStageId:selectedStageId,mode).id;
   $('match-settings-notice').hidden=true;
   if(matchSettingsAllowed(mode)){try{matchSpawns(glyphs,matchSettings.topSize,getStage(stageId),mode==='local');}catch{matchSettings={...matchSettings,topSize:1};$('match-settings-notice').textContent='この組み合わせは配置できないため、大きさをx1に戻しました。';$('match-settings-notice').hidden=false;}}
@@ -793,7 +798,7 @@ function startRankedPractice(keepOpponent=false){
  if(ranked.free&&ranked.privateRoom&&library.hasBundledOutline?.(char)===false){char=randomRoomLobbyGlyph(fontId);if(!char)throw Error('この書体では試し打ちの文字を読み込めません。');ranked.practiceGlyph=char;}
  if(!ranked.free)ranked.initialPlayer={skinId:skins.skinFor(char)?.id};
  const enemy=keepOpponent&&selectedCom?selectedCom:chooseCOM(true,ranked.eventId),glyphs=[library.get(char,regulation),comLibrary.get(enemy,regulation)];
- battle?.dispose();battle=new Battle(glyphs,createComLaunch('normal'),{stageId:ranked.free&&ranked.privateRoom?ranked.roomStageId||'standard':'standard',...(ranked.free&&ranked.privateRoom?ranked.roomSettings:{})});ranked.practice=true;ranked.practiceFont=fontId;ranked.localIndex=0;selectedCom=enemy;drag=null;view ||= new ArenaView($('arena'),renderRecovery.quality,{goldFor:collectionGoldFor,rainbowFor:collectionRainbowFor,skinFor:collectionSkinFor});view.clearEffects();view.setBattle(battle,0);
+ battle?.dispose();battle=new Battle(glyphs,(glyphs&&glyphs.length>=2?cpuAI.decideAction(glyphs[1],glyphs[0]):createComLaunch('normal')),{stageId:ranked.free&&ranked.privateRoom?ranked.roomStageId||'standard':'standard',...(ranked.free&&ranked.privateRoom?ranked.roomSettings:{})});ranked.practice=true;ranked.practiceFont=fontId;ranked.localIndex=0;selectedCom=enemy;drag=null;view ||= new ArenaView($('arena'),renderRecovery.quality,{goldFor:collectionGoldFor,rainbowFor:collectionRainbowFor,skinFor:collectionSkinFor});view.clearEffects();view.setBattle(battle,0);
  document.body.style.setProperty('--glyph-font',`${FONTS[fontId].family},${FONTS[fontId].fallback}`);document.body.style.setProperty('--com-glyph-font',`${FONTS[comFontId].family},${FONTS[comFontId].fallback}`);
  $('player-label').textContent=ranked.initialPlayer?.name||cleanedName().name;$('opponent-label').textContent='お試しCPU';$('player-char').textContent=char;$('com-char').textContent=enemy;$('player-spin').value=1;$('com-spin').value=1;$('clock').textContent='00.0';angle=0;power=.8;aimVisible=false;showPhase('ready');if(ranked.free)showFreeMatchWaiting();else rankedOverlay({kind:'practice',title:mode==='room'?`ルーム ${ranked.roomCode}・待機中`:'マッチング中...',deadline:mode==='room'?0:ranked.deadline||0,cancel:true});$('arena').focus({preventScroll:true});
 }
