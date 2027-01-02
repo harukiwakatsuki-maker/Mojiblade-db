@@ -398,7 +398,7 @@ async function generate(reuse=false,seamless=false){
   const char=validateCharacter(selectedPlayer,regulation,library.supports),enemy=mode!=='challenge'&&reuse&&selectedCom?validateCharacter(selectedCom,regulation,comLibrary.supports):mode==='challenge'?(await drawChallengeEnemy([[comFontId,comLibrary]],{previous:selectedCom})).glyph:chooseCOM();
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   const glyphs=[library.get(char,regulation),comLibrary.get(enemy,regulation)];view ||= new ArenaView($('arena'),renderRecovery.quality,{goldFor:collectionGoldFor,rainbowFor:collectionRainbowFor,skinFor:collectionSkinFor});
-  const comLaunch = (mode === 'standard' && glyphs && glyphs.length >= 2)
+  const comLaunch = (glyphs && glyphs.length >= 2)
   ? cpuAI.decideAction(glyphs[1], glyphs[0])
   : (() => {
       const c = createComLaunch(mode === 'challenge' ? 'strong' : difficulty);
@@ -2013,3 +2013,11 @@ $('match-mode-menu').addEventListener('keydown',event=>{
  setMatchModeMenu();
  trigger.focus({preventScroll:true});
 });
+
+
+if (typeof document !== 'undefined') {
+  setInterval(() => {
+    const comSpinRow = document.getElementById('com-spin-controls') || document.querySelector('[data-com-spin]');
+    if (comSpinRow) comSpinRow.style.opacity = '0.4';
+  }, 1000);
+}
