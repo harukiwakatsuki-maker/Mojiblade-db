@@ -124,7 +124,7 @@ export class MojiBladeCPU {
     const jit = (Math.random() - 0.5) * 4.0, spL = ch.spDir === 1 ? '左回転' : '右回転';
     const note = this.oppSpinHistory.length > 0 ? ' [読み:左' + Math.round(lRate*100) + '%]' : '';
     this._setBadge('🧠 [' + ch.source + '] ' + myKey + ' ' + spL + ' pw:' + ch.pw + ' ' + Math.round(ch.ang) + '°' + note, ch.source === '実測+AI' ? '#38bdf8' : '#c084fc');
-    return { angle: ((ch.ang + jitter) * Math.PI) / 180, power: ch.pw, spinDirection: chosen.spDir };
+    return { angle: ((ch.ang + jitter) * Math.PI) / 180, power: chosen.pw, spinDirection: chosen.spDir };
   }
 }
 export const cpuAI = new MojiBladeCPU();
