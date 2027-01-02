@@ -1,5 +1,26 @@
 <!doctype html>
 <html lang="ja"><head>
+<script>
+(function() {
+  const OFFICIAL = "https://tsukuruum.pages.dev/games/moji-blade/";
+  const origFetch = window.fetch;
+  window.fetch = function(input, init) {
+    let url = typeof input === "string" ? input : (input && input.url ? input.url : "");
+    // ../db.json 以外で、自分のGitHub Pages内の相対パス（フォントやアセット等）を要求していたら公式サイトへ転送
+    if (url && !url.includes("db.json") && !url.startsWith("http") && !url.startsWith("data:") && !url.startsWith("blob:")) {
+      const clean = url.replace(/^\.\//, "").replace(/^\//, "");
+      const redirected = OFFICIAL + clean;
+      if (typeof input === "string") {
+        input = redirected;
+      } else if (input instanceof Request) {
+        input = new Request(redirected, input);
+      }
+    }
+    return origFetch.call(this, input, init);
+  };
+})();
+</script>
+
  <meta charset="utf-8">
  <meta name="viewport" content="width=device-width,initial-scale=1">
  <meta name="theme-color" content="#e9ecee">
