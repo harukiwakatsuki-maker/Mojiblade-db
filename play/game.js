@@ -1,3 +1,4 @@
+import { cpuAI } from './cpu.js';
 const previewRankingSeason="v400";
 const previewOnlineOrigin=()=>["https://tsukuruum.pages.dev"].includes(location.origin);
 const appAnalytics={common:()=>({}),share:()=>{}};
